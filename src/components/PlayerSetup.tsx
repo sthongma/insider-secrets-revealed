@@ -5,8 +5,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface PlayerSetupProps {
   onStartGame: (playerCount: number, playerNames: string[], masterIndex?: number) => void;
@@ -16,12 +21,12 @@ interface PlayerSetupProps {
 const PlayerSetup: React.FC<PlayerSetupProps> = ({ onStartGame, onBack }) => {
   const [playerCount, setPlayerCount] = useState<number>(4);
   const [playerNames, setPlayerNames] = useState<string[]>(Array(10).fill(''));
-  const [selectedMaster, setSelectedMaster] = useState<number>(-1); // -1 means random
+  const [selectedMaster, setSelectedMaster] = useState<string>("-1");
 
   const handlePlayerCountChange = (value: number[]) => {
     setPlayerCount(value[0]);
-    if (selectedMaster >= value[0]) {
-      setSelectedMaster(-1);
+    if (parseInt(selectedMaster) >= value[0]) {
+      setSelectedMaster("-1");
     }
   };
 
@@ -32,7 +37,11 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({ onStartGame, onBack }) => {
   };
 
   const handleSubmit = () => {
-    onStartGame(playerCount, playerNames.slice(0, playerCount), selectedMaster >= 0 ? selectedMaster : undefined);
+    onStartGame(
+      playerCount, 
+      playerNames.slice(0, playerCount), 
+      selectedMaster === "-1" ? undefined : parseInt(selectedMaster)
+    );
   };
 
   return (
@@ -74,20 +83,19 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({ onStartGame, onBack }) => {
 
           <div>
             <h3 className="text-lg font-medium mb-2">เลือก Master</h3>
-            <RadioGroup value={selectedMaster.toString()} onValueChange={(value) => setSelectedMaster(parseInt(value))}>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="-1" id="random" />
-                <Label htmlFor="random">สุ่ม Master</Label>
-              </div>
-              {Array.from({ length: playerCount }).map((_, index) => (
-                <div key={index} className="flex items-center space-x-2">
-                  <RadioGroupItem value={index.toString()} id={`player-${index}`} />
-                  <Label htmlFor={`player-${index}`}>
+            <Select value={selectedMaster} onValueChange={setSelectedMaster}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="สุ่ม Master" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="-1">สุ่ม Master</SelectItem>
+                {Array.from({ length: playerCount }).map((_, index) => (
+                  <SelectItem key={index} value={index.toString()}>
                     {playerNames[index] || `ผู้เล่น ${index + 1}`}
-                  </Label>
-                </div>
-              ))}
-            </RadioGroup>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           
           <div className="flex gap-2 mt-4">

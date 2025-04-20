@@ -101,7 +101,14 @@ const Index = () => {
         return <PlayerSetup onStartGame={handlePlayerSetup} onBack={handleBackToStart} />;
       
       case 'role-reveal':
-        return <RoleReveal players={gameState.players} onAllRolesRevealed={handleAllRolesRevealed} />;
+        return (
+          <RoleReveal 
+            players={gameState.players} 
+            secretWord={gameState.secretWord}
+            category={gameState.category}
+            onAllRolesRevealed={handleAllRolesRevealed} 
+          />
+        );
       
       case 'secret-word':
         return (
