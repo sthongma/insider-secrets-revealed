@@ -6,14 +6,22 @@ import { Player } from "@/types";
 
 interface RoleRevealProps {
   players: Player[];
+  secretWord: string;
+  category: string;
   onAllRolesRevealed: () => void;
 }
 
-const RoleReveal: React.FC<RoleRevealProps> = ({ players, onAllRolesRevealed }) => {
+const RoleReveal: React.FC<RoleRevealProps> = ({ 
+  players, 
+  secretWord,
+  category,
+  onAllRolesRevealed 
+}) => {
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState<number>(0);
   const [isRevealed, setIsRevealed] = useState<boolean>(false);
   
   const currentPlayer = players[currentPlayerIndex];
+  const shouldShowWord = currentPlayer.role === 'master' || currentPlayer.role === 'insider';
   
   const handleReveal = () => {
     setIsRevealed(true);
@@ -28,57 +36,39 @@ const RoleReveal: React.FC<RoleRevealProps> = ({ players, onAllRolesRevealed }) 
       onAllRolesRevealed();
     }
   };
-  
-  const getRoleText = (role: string): string => {
-    switch (role) {
-      case 'master':
-        return 'Master';
-      case 'insider':
-        return 'Insider';
-      case 'citizen':
-        return 'Citizen';
-      default:
-        return '';
-    }
-  };
-  
-  const getRoleDescription = (role: string): string => {
-    switch (role) {
-      case 'master':
-        return 'คุณรู้คำลับและต้องให้คำใบ้เพื่อช่วยให้ทุกคนทายคำลับได้';
-      case 'insider':
-        return 'คุณรู้คำลับ แต่ต้องปิดบัง! พยายามให้ทุกคนทายถูกโดยไม่ถูกจับได้';
-      case 'citizen':
-        return 'คุณต้องทายคำลับและจับ Insider ให้ได้เพื่อชนะเกม';
-      default:
-        return '';
-    }
-  };
-  
+
   return (
     <div className="game-container">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold text-game-primary">เปิดดูบทบาท</CardTitle>
+          <CardTitle className="text-2xl font-bold text-game-primary">เปิดดูบทบาทและคำลับ</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-4">
           <div className="bg-game-neutral w-full rounded-lg p-4 text-center">
             <h3 className="font-bold text-xl">{currentPlayer.name}</h3>
-            <p className="text-sm text-gray-500">กดปุ่มด้านล่างเพื่อเปิดดูบทบาทของคุณ</p>
+            <p className="text-sm text-gray-500 mt-1">
+              {isRevealed ? "กดปุ่มด้านล่างเพื่อไปต่อ" : "กดปุ่มด้านล่างเพื่อดูบทบาทของคุณ"}
+            </p>
           </div>
           
           {isRevealed ? (
             <div className="role-card w-full animate-reveal">
-              <h2 className="text-3xl font-bold mb-2">
-                {getRoleText(currentPlayer.role)}
-              </h2>
-              <p className="text-gray-600 mb-4">
-                {getRoleDescription(currentPlayer.role)}
-              </p>
+              <div className="text-xl mb-4">
+                คุณเป็น <span className="font-bold">{currentPlayer.role === 'master' ? 'Master' : 
+                  currentPlayer.role === 'insider' ? 'Insider' : 'Citizen'}</span>
+              </div>
+
+              {shouldShowWord && (
+                <div className="mt-4 p-4 bg-blue-50 rounded-lg">
+                  <div className="text-sm text-gray-500 mb-2">หมวดหมู่: {category}</div>
+                  <div className="text-2xl font-bold text-game-primary">{secretWord}</div>
+                </div>
+              )}
+              
               <Button 
                 variant="default" 
                 size="lg" 
-                className="game-btn-primary w-full" 
+                className="game-btn-primary w-full mt-4" 
                 onClick={handleNext}
               >
                 {currentPlayerIndex < players.length - 1 ? 'ต่อไป' : 'เริ่มเกม'}

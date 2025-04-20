@@ -1,26 +1,26 @@
-
 import { Player, PlayerRole, GameState } from '../types';
 import { getRandomWord } from '../data/words';
 
 export const DEFAULT_TIMER = 300; // 5 minutes in seconds
 
-export const assignRoles = (playerCount: number): PlayerRole[] => {
+export const assignRoles = (playerCount: number, masterIndex?: number): PlayerRole[] => {
   // สร้างอาร์เรย์บทบาทโดยเริ่มจากพลเมืองทั้งหมด
   const roles: PlayerRole[] = Array(playerCount).fill('citizen');
   
-  // กำหนด Master (คนที่ 0)
-  roles[0] = 'master';
+  // กำหนด Master
+  const finalMasterIndex = masterIndex !== undefined ? masterIndex : 0;
+  roles[finalMasterIndex] = 'master';
   
-  // กำหนด Insider (สุ่ม 1 คนจากที่เหลือ)
+  // กำหนด Insider (สุ่ม 1 คนจากที่เหลือที่ไม่ใช่ Master)
   let insiderIndex: number;
   do {
     insiderIndex = Math.floor(Math.random() * playerCount);
-  } while (insiderIndex === 0); // ไม่ให้เป็นคนเดียวกับ Master
+  } while (insiderIndex === finalMasterIndex);
   
   roles[insiderIndex] = 'insider';
   
-  // สลับตำแหน่ง
-  return shuffleArray(roles);
+  // ถ้าไม่ได้เลือก Master ไว้ ให้สลับตำแหน่ง
+  return masterIndex !== undefined ? roles : shuffleArray(roles);
 };
 
 export const shuffleArray = <T>(array: T[]): T[] => {
@@ -32,8 +32,8 @@ export const shuffleArray = <T>(array: T[]): T[] => {
   return newArray;
 };
 
-export const createPlayers = (playerCount: number, playerNames: string[]): Player[] => {
-  const roles = assignRoles(playerCount);
+export const createPlayers = (playerCount: number, playerNames: string[], masterIndex?: number): Player[] => {
+  const roles = assignRoles(playerCount, masterIndex);
   
   return Array.from({ length: playerCount }, (_, i) => ({
     id: i,
@@ -42,15 +42,19 @@ export const createPlayers = (playerCount: number, playerNames: string[]): Playe
   }));
 };
 
-export const initializeGame = (playerCount: number = 4, playerNames: string[] = []): GameState => {
+export const initializeGame = (
+  playerCount: number = 4, 
+  playerNames: string[] = [], 
+  masterIndex?: number
+): GameState => {
   const { word, category } = getRandomWord();
   
   return {
-    players: createPlayers(playerCount, playerNames),
+    players: createPlayers(playerCount, playerNames, masterIndex),
     secretWord: word,
     category: category,
     currentPhase: 'start',
-    currentPlayerId: -1, // ยังไม่มีผู้เล่นปัจจุบัน
+    currentPlayerId: -1,
     timer: DEFAULT_TIMER,
     votes: {},
     gameResult: {

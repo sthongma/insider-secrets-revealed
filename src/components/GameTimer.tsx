@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -56,11 +55,6 @@ const GameTimer: React.FC<GameTimerProps> = ({ category, onTimeUp, onWordGuessed
           <CardTitle className="text-2xl font-bold text-game-primary">ทายคำลับ</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-4">
-          <div className="bg-game-neutral w-full rounded-lg p-4 text-center">
-            <div className="text-sm mb-1">หมวดหมู่</div>
-            <h3 className="font-bold text-xl">{category}</h3>
-          </div>
-          
           <div className={`timer-display ${timeLeft < 60 ? 'text-game-accent' : 'text-game-primary'}`}>
             {formatTime(timeLeft)}
           </div>

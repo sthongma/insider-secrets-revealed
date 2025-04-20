@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useToast } from '@/components/ui/use-toast';
 import GameStart from '@/components/GameStart';
@@ -16,14 +15,12 @@ const Index = () => {
   const [gameState, setGameState] = useState<GameState>(initializeGame());
   const [gamePhase, setGamePhase] = useState<GamePhase>('start');
 
-  // เริ่มเกม (จากหน้าแรกไปหน้าตั้งค่าผู้เล่น)
   const handleStartGame = () => {
     setGamePhase('player-setup');
   };
 
-  // เริ่มเกมจากการตั้งค่าผู้เล่น
-  const handlePlayerSetup = (playerCount: number, playerNames: string[]) => {
-    const newGameState = initializeGame(playerCount, playerNames);
+  const handlePlayerSetup = (playerCount: number, playerNames: string[], masterIndex?: number) => {
+    const newGameState = initializeGame(playerCount, playerNames, masterIndex);
     setGameState(newGameState);
     setGamePhase('role-reveal');
     
@@ -33,7 +30,6 @@ const Index = () => {
     });
   };
 
-  // หลังจากเปิดเผยบทบาททุกคนแล้ว
   const handleAllRolesRevealed = () => {
     setGamePhase('secret-word');
     
@@ -43,7 +39,6 @@ const Index = () => {
     });
   };
 
-  // หลังจากทุกคนได้ดูคำลับแล้ว
   const handleSecretWordRevealed = () => {
     setGamePhase('game-play');
     
@@ -53,7 +48,6 @@ const Index = () => {
     });
   };
 
-  // เมื่อเวลาหมด
   const handleTimeUp = () => {
     setGamePhase('voting');
     
@@ -64,7 +58,6 @@ const Index = () => {
     });
   };
 
-  // เมื่อมีคนทายคำลับถูก
   const handleWordGuessed = () => {
     setGamePhase('voting');
     
@@ -74,7 +67,6 @@ const Index = () => {
     });
   };
 
-  // เมื่อทุกคนโหวตเสร็จ
   const handleVotingComplete = (votes: Record<number, number>) => {
     const newGameState = { ...gameState, votes };
     determineWinner(newGameState);
@@ -88,7 +80,6 @@ const Index = () => {
     });
   };
 
-  // เล่นเกมใหม่
   const handlePlayAgain = () => {
     setGamePhase('start');
     toast({
@@ -97,12 +88,10 @@ const Index = () => {
     });
   };
 
-  // กลับไปหน้าแรก
   const handleBackToStart = () => {
     setGamePhase('start');
   };
 
-  // เลือกแสดงคอมโพเนนต์ตามเฟสของเกม
   const renderGamePhase = () => {
     switch (gamePhase) {
       case 'start':
