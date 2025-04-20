@@ -3,7 +3,6 @@ import { useToast } from '@/components/ui/use-toast';
 import GameStart from '@/components/GameStart';
 import PlayerSetup from '@/components/PlayerSetup';
 import RoleReveal from '@/components/RoleReveal';
-import SecretWord from '@/components/SecretWord';
 import GameTimer from '@/components/GameTimer';
 import VotingPhase from '@/components/VotingPhase';
 import GameResult from '@/components/GameResult';
@@ -31,20 +30,11 @@ const Index = () => {
   };
 
   const handleAllRolesRevealed = () => {
-    setGamePhase('secret-word');
-    
-    toast({
-      title: "เปิดเผยบทบาทเสร็จสิ้น",
-      description: "ต่อไปเป็นการเปิดเผยคำลับสำหรับ Master และ Insider",
-    });
-  };
-
-  const handleSecretWordRevealed = () => {
     setGamePhase('game-play');
     
     toast({
-      title: "เริ่มเกม",
-      description: "Master ให้คำใบ้และทุกคนช่วยกันทายคำลับ",
+      title: "เปิดเผยบทบาทเสร็จสิ้น",
+      description: "เริ่มการเล่นเกม Master ให้คำใบ้และทุกคนช่วยกันทายคำลับ",
     });
   };
 
@@ -107,16 +97,6 @@ const Index = () => {
             secretWord={gameState.secretWord}
             category={gameState.category}
             onAllRolesRevealed={handleAllRolesRevealed} 
-          />
-        );
-      
-      case 'secret-word':
-        return (
-          <SecretWord 
-            players={gameState.players} 
-            secretWord={gameState.secretWord}
-            category={gameState.category}
-            onContinue={handleSecretWordRevealed} 
           />
         );
       

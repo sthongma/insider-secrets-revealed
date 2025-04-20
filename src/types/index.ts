@@ -1,4 +1,3 @@
-
 export type PlayerRole = 'master' | 'insider' | 'citizen';
 
 export interface Player {
@@ -11,7 +10,6 @@ export type GamePhase =
   | 'start' 
   | 'player-setup'
   | 'role-reveal' 
-  | 'secret-word' 
   | 'game-play' 
   | 'voting' 
   | 'result';
