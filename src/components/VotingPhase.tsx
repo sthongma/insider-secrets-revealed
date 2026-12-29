@@ -14,21 +14,20 @@ const VotingPhase: React.FC<VotingPhaseProps> = ({ players, onVotingComplete }) 
   const [votes, setVotes] = useState<Record<number, number>>({});
   
   const currentPlayer = players[currentPlayerIndex];
-  const otherPlayers = players.filter(p => p.id !== currentPlayer.id);
+  // ทุกคนรู้อยู่แล้วว่าใครเป็นผู้คุมเกม จึงไม่ใช่ผู้ต้องสงสัย
+  const otherPlayers = players.filter(p => p.id !== currentPlayer.id && p.role !== 'master');
   
   const handleVote = (votedPlayerId: number) => {
     // บันทึกการโหวต
-    setVotes(prev => ({
-      ...prev,
-      [currentPlayer.id]: votedPlayerId
-    }));
+    const newVotes = { ...votes, [currentPlayer.id]: votedPlayerId };
+    setVotes(newVotes);
     
     // ไปยังผู้เล่นถัดไป
     if (currentPlayerIndex < players.length - 1) {
       setCurrentPlayerIndex(prevIndex => prevIndex + 1);
     } else {
       // ถ้าเป็นผู้เล่นสุดท้ายแล้ว
-      onVotingComplete(votes);
+      onVotingComplete(newVotes);
     }
   };
   
@@ -36,12 +35,12 @@ const VotingPhase: React.FC<VotingPhaseProps> = ({ players, onVotingComplete }) 
     <div className="game-container">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold text-game-primary">จับ Insider</CardTitle>
+          <CardTitle className="text-2xl font-bold text-game-primary">จับคนใน</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-4">
           <div className="bg-game-neutral w-full rounded-lg p-4 text-center">
             <h3 className="font-bold text-xl">{currentPlayer.name}</h3>
-            <p className="text-sm text-gray-500">เลือกคนที่คุณคิดว่าเป็น Insider</p>
+            <p className="text-sm text-gray-500">เลือกคนที่คุณคิดว่าเป็นคนใน</p>
           </div>
           
           <div className="w-full space-y-2 mt-2">

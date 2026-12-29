@@ -1,5 +1,11 @@
 export type PlayerRole = 'master' | 'insider' | 'citizen';
 
+export const ROLE_NAMES: Record<PlayerRole, string> = {
+  master: 'ผู้คุมเกม',
+  insider: 'คนใน',
+  citizen: 'ชาวเมือง',
+};
+
 export interface Player {
   id: number;
   name: string;
@@ -23,7 +29,8 @@ export interface GameState {
   timer: number;
   votes: Record<number, number>; // playerId -> votedForPlayerId
   gameResult: {
+    wordGuessed: boolean;
     insiderCaught: boolean;
-    winningTeam: 'citizens' | 'insider' | '';
+    winningTeam: 'citizens' | 'insider' | 'nobody' | '';
   };
 }

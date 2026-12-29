@@ -2,7 +2,7 @@
 import React from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Player, GameState } from "@/types";
+import { GameState, ROLE_NAMES } from "@/types";
 
 interface GameResultProps {
   gameState: GameState;
@@ -31,12 +31,14 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, onPlayAgain }) => {
             gameResult.winningTeam === 'citizens' ? 'bg-blue-100 text-game-primary' : 'bg-red-100 text-game-accent'
           }`}>
             <h3 className="font-bold text-xl mb-1">
-              {gameResult.winningTeam === 'citizens' ? 'ชาวเมืองชนะ!' : 'Insider ชนะ!'}
+              {gameResult.winningTeam === 'citizens' ? 'ชาวเมืองชนะ!' :
+               gameResult.winningTeam === 'nobody' ? 'แพ้ทั้งวง!' : 'คนในชนะ!'}
             </h3>
             <p className="text-sm">
-              {gameResult.insiderCaught 
-                ? 'จับ Insider ได้สำเร็จ!' 
-                : 'ไม่สามารถจับ Insider ได้!'}
+              {!gameResult.wordGuessed ? 'หมดเวลาก่อนทายคำลับถูก' :
+               gameResult.insiderCaught 
+                ? 'จับคนในได้สำเร็จ!' 
+                : 'จับคนในไม่ได้!'}
             </p>
           </div>
           
@@ -51,8 +53,7 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, onPlayAgain }) => {
                       player.role === 'insider' ? 'text-game-accent' : 
                       player.role === 'master' ? 'text-game-primary' : 'text-gray-600'
                     }`}>
-                      {player.role === 'master' ? 'Master' : 
-                       player.role === 'insider' ? 'Insider' : 'Citizen'}
+                      {ROLE_NAMES[player.role]}
                     </span>
                   </li>
                 ))}

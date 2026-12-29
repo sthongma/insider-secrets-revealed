@@ -12,19 +12,29 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { MAX_PLAYERS } from "@/utils/gameLogic";
 
 interface PlayerSetupProps {
+  playerCount: number;
+  playerNames: string[];
+  onPlayerCountChange: (count: number) => void;
+  onPlayerNamesChange: (names: string[]) => void;
   onStartGame: (playerCount: number, playerNames: string[], masterIndex?: number) => void;
   onBack: () => void;
 }
 
-const PlayerSetup: React.FC<PlayerSetupProps> = ({ onStartGame, onBack }) => {
-  const [playerCount, setPlayerCount] = useState<number>(4);
-  const [playerNames, setPlayerNames] = useState<string[]>(Array(10).fill(''));
+const PlayerSetup: React.FC<PlayerSetupProps> = ({
+  playerCount,
+  playerNames,
+  onPlayerCountChange,
+  onPlayerNamesChange,
+  onStartGame,
+  onBack
+}) => {
   const [selectedMaster, setSelectedMaster] = useState<string>("-1");
 
   const handlePlayerCountChange = (value: number[]) => {
-    setPlayerCount(value[0]);
+    onPlayerCountChange(value[0]);
     if (parseInt(selectedMaster) >= value[0]) {
       setSelectedMaster("-1");
     }
@@ -33,7 +43,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({ onStartGame, onBack }) => {
   const handleNameChange = (index: number, name: string) => {
     const newNames = [...playerNames];
     newNames[index] = name;
-    setPlayerNames(newNames);
+    onPlayerNamesChange(newNames);
   };
 
   const handleSubmit = () => {
@@ -56,7 +66,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({ onStartGame, onBack }) => {
             <Slider
               value={[playerCount]}
               min={4}
-              max={10}
+              max={MAX_PLAYERS}
               step={1}
               onValueChange={handlePlayerCountChange}
               className="my-4"
@@ -82,13 +92,13 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({ onStartGame, onBack }) => {
           <Separator className="my-2" />
 
           <div>
-            <h3 className="text-lg font-medium mb-2">เลือก Master</h3>
+            <h3 className="text-lg font-medium mb-2">เลือกผู้คุมเกม</h3>
             <Select value={selectedMaster} onValueChange={setSelectedMaster}>
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="สุ่ม Master" />
+                <SelectValue placeholder="สุ่มผู้คุมเกม" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="-1">สุ่ม Master</SelectItem>
+                <SelectItem value="-1">สุ่มผู้คุมเกม</SelectItem>
                 {Array.from({ length: playerCount }).map((_, index) => (
                   <SelectItem key={index} value={index.toString()}>
                     {playerNames[index] || `ผู้เล่น ${index + 1}`}

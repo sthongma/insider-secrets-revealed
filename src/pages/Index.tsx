@@ -7,12 +7,15 @@ import GameTimer from '@/components/GameTimer';
 import VotingPhase from '@/components/VotingPhase';
 import GameResult from '@/components/GameResult';
 import { GameState, GamePhase } from '@/types';
-import { initializeGame, determineWinner } from '@/utils/gameLogic';
+import { markWordUsed } from '@/data/words';
+import { initializeGame, decideResult, MAX_PLAYERS } from '@/utils/gameLogic';
 
 const Index = () => {
   const { toast } = useToast();
-  const [gameState, setGameState] = useState<GameState>(initializeGame());
+  const [gameState, setGameState] = useState<GameState>(() => initializeGame());
   const [gamePhase, setGamePhase] = useState<GamePhase>('start');
+  const [playerCount, setPlayerCount] = useState<number>(4);
+  const [playerNames, setPlayerNames] = useState<string[]>(Array(MAX_PLAYERS).fill(''));
 
   const handleStartGame = () => {
     setGamePhase('player-setup');
@@ -20,6 +23,7 @@ const Index = () => {
 
   const handlePlayerSetup = (playerCount: number, playerNames: string[], masterIndex?: number) => {
     const newGameState = initializeGame(playerCount, playerNames, masterIndex);
+    markWordUsed(newGameState.secretWord);
     setGameState(newGameState);
     setGamePhase('role-reveal');
     
@@ -34,16 +38,17 @@ const Index = () => {
     
     toast({
       title: "เปิดเผยบทบาทเสร็จสิ้น",
-      description: "เริ่มการเล่นเกม Master ให้คำใบ้และทุกคนช่วยกันทายคำลับ",
+      description: "ถามผู้คุมเกมได้เฉพาะคำถามที่ตอบว่า ใช่ / ไม่ใช่ / ไม่รู้",
     });
   };
 
   const handleTimeUp = () => {
-    setGamePhase('voting');
-    
+    setGameState({ ...gameState, gameResult: decideResult(gameState.players, false, {}) });
+    setGamePhase('result');
+
     toast({
       title: "หมดเวลา!",
-      description: "เริ่มโหวตหาผู้ต้องสงสัย",
+      description: "ทายคำไม่ทัน แพ้ทั้งวง",
       variant: "destructive"
     });
   };
@@ -58,10 +63,7 @@ const Index = () => {
   };
 
   const handleVotingComplete = (votes: Record<number, number>) => {
-    const newGameState = { ...gameState, votes };
-    determineWinner(newGameState);
-    
-    setGameState(newGameState);
+    setGameState({ ...gameState, votes, gameResult: decideResult(gameState.players, true, votes) });
     setGamePhase('result');
     
     toast({
@@ -71,11 +73,7 @@ const Index = () => {
   };
 
   const handlePlayAgain = () => {
-    setGamePhase('start');
-    toast({
-      title: "เริ่มเกมใหม่",
-      description: "กลับไปที่หน้าเริ่มเกม",
-    });
+    setGamePhase('player-setup');
   };
 
   const handleBackToStart = () => {
@@ -88,7 +86,16 @@ const Index = () => {
         return <GameStart onStartGame={handleStartGame} />;
       
       case 'player-setup':
-        return <PlayerSetup onStartGame={handlePlayerSetup} onBack={handleBackToStart} />;
+        return (
+          <PlayerSetup
+            playerCount={playerCount}
+            playerNames={playerNames}
+            onPlayerCountChange={setPlayerCount}
+            onPlayerNamesChange={setPlayerNames}
+            onStartGame={handlePlayerSetup}
+            onBack={handleBackToStart}
+          />
+        );
       
       case 'role-reveal':
         return (
@@ -103,6 +110,7 @@ const Index = () => {
       case 'game-play':
         return (
           <GameTimer 
+            masterName={gameState.players.find(p => p.role === 'master')?.name ?? ''}
             category={gameState.category}
             onTimeUp={handleTimeUp} 
             onWordGuessed={handleWordGuessed} 

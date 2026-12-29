@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Player } from "@/types";
+import { Player, ROLE_NAMES } from "@/types";
 
 interface RoleRevealProps {
   players: Player[];
@@ -55,8 +55,7 @@ const RoleReveal: React.FC<RoleRevealProps> = ({
             <div className="role-card w-full animate-reveal">
               <div className="text-xl mb-4 text-center">
                 คุณเป็น <span className="font-bold text-game-primary">
-                  {currentPlayer.role === 'master' ? 'Master' : 
-                   currentPlayer.role === 'insider' ? 'Insider' : 'Citizen'}
+                  {ROLE_NAMES[currentPlayer.role]}
                 </span>
               </div>
 

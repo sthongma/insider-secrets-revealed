@@ -2,6 +2,7 @@ import { Player, PlayerRole, GameState } from '../types';
 import { getRandomWord } from '../data/words';
 
 export const DEFAULT_TIMER = 300; // 5 minutes in seconds
+export const MAX_PLAYERS = 15;
 
 export const assignRoles = (playerCount: number, masterIndex?: number): PlayerRole[] => {
   // สร้างอาร์เรย์บทบาทโดยเริ่มจากพลเมืองทั้งหมด
@@ -58,44 +59,32 @@ export const initializeGame = (
     timer: DEFAULT_TIMER,
     votes: {},
     gameResult: {
+      wordGuessed: false,
       insiderCaught: false,
       winningTeam: ''
     }
   };
 };
 
-export const determineWinner = (gameState: GameState): void => {
-  // นับคะแนนโหวต
+// กติกา: ทายคำไม่ทัน -> แพ้ทั้งวง · จับคนในได้ -> ชาวเมืองชนะ
+// จับผิดคน หรือคะแนนสูงสุดเท่ากัน -> คนในชนะ
+export const decideResult = (
+  players: Player[],
+  wordGuessed: boolean,
+  votes: Record<number, number>
+): GameState['gameResult'] => {
+  if (!wordGuessed) {
+    return { wordGuessed, insiderCaught: false, winningTeam: 'nobody' };
+  }
+
   const voteCounts: Record<number, number> = {};
-  Object.values(gameState.votes).forEach(votedId => {
+  Object.values(votes).forEach(votedId => {
     voteCounts[votedId] = (voteCounts[votedId] || 0) + 1;
   });
-  
-  // หาผู้เล่นที่ถูกโหวตมากที่สุด
-  let maxVotes = 0;
-  let mostVotedPlayerId = -1;
-  
-  Object.entries(voteCounts).forEach(([playerId, count]) => {
-    if (count > maxVotes) {
-      maxVotes = count;
-      mostVotedPlayerId = parseInt(playerId);
-    }
-  });
-  
-  // หา Insider
-  const insider = gameState.players.find(player => player.role === 'insider');
-  
-  if (!insider) {
-    return; // ไม่พบ Insider (ไม่ควรเกิดขึ้น)
-  }
-  
-  // ตรวจสอบว่า Insider ถูกจับได้หรือไม่
-  const insiderCaught = mostVotedPlayerId === insider.id;
-  
-  gameState.gameResult.insiderCaught = insiderCaught;
-  
-  // กำหนดทีมที่ชนะ
-  // กติกา: ถ้าจับ Insider ได้ และทายคำได้ -> Citizens ชนะ
-  // ถ้าจับ Insider ไม่ได้ -> Insider ชนะ
-  gameState.gameResult.winningTeam = insiderCaught ? 'citizens' : 'insider';
+
+  const maxVotes = Math.max(0, ...Object.values(voteCounts));
+  const mostVoted = players.filter(player => maxVotes > 0 && voteCounts[player.id] === maxVotes);
+  const insiderCaught = mostVoted.length === 1 && mostVoted[0].role === 'insider';
+
+  return { wordGuessed, insiderCaught, winningTeam: insiderCaught ? 'citizens' : 'insider' };
 };

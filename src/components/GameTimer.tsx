@@ -1,17 +1,19 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DEFAULT_TIMER } from "@/utils/gameLogic";
 
 interface GameTimerProps {
+  masterName: string;
   category: string;
   onTimeUp: () => void;
   onWordGuessed: () => void;
 }
 
-const GameTimer: React.FC<GameTimerProps> = ({ category, onTimeUp, onWordGuessed }) => {
+const GameTimer: React.FC<GameTimerProps> = ({ masterName, category, onTimeUp, onWordGuessed }) => {
   const [timeLeft, setTimeLeft] = useState<number>(DEFAULT_TIMER);
   const [timerActive, setTimerActive] = useState<boolean>(false);
+  const endsAt = useRef<number>(0);
   
   const formatTime = (seconds: number): string => {
     const mins = Math.floor(seconds / 60);
@@ -24,8 +26,9 @@ const GameTimer: React.FC<GameTimerProps> = ({ category, onTimeUp, onWordGuessed
     
     if (timerActive && timeLeft > 0) {
       interval = setInterval(() => {
-        setTimeLeft((prev) => prev - 1);
-      }, 1000);
+        // นับจากเวลาจริง เพราะเบราว์เซอร์หยุดตัวจับเวลาตอนมือถือล็อกจอ
+        setTimeLeft(Math.max(0, Math.ceil((endsAt.current - Date.now()) / 1000)));
+      }, 250);
     } else if (timeLeft === 0) {
       onTimeUp();
     }
@@ -35,7 +38,34 @@ const GameTimer: React.FC<GameTimerProps> = ({ category, onTimeUp, onWordGuessed
     };
   }, [timerActive, timeLeft, onTimeUp]);
   
+  // กันจอมือถือดับระหว่างจับเวลา (เบราว์เซอร์ที่ไม่รองรับก็ยังเล่นได้)
+  useEffect(() => {
+    if (!timerActive || !('wakeLock' in navigator)) return;
+
+    let lock: WakeLockSentinel | undefined;
+    let ended = false;
+    const keepAwake = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const newLock = await navigator.wakeLock.request('screen');
+        if (ended) newLock.release();
+        else lock = newLock;
+      } catch {
+        // แบตต่ำหรือเบราว์เซอร์ไม่อนุญาต
+      }
+    };
+
+    keepAwake();
+    document.addEventListener('visibilitychange', keepAwake);
+    return () => {
+      ended = true;
+      document.removeEventListener('visibilitychange', keepAwake);
+      lock?.release();
+    };
+  }, [timerActive]);
+
   const handleStart = () => {
+    endsAt.current = Date.now() + timeLeft * 1000;
     setTimerActive(true);
   };
   
@@ -55,6 +85,11 @@ const GameTimer: React.FC<GameTimerProps> = ({ category, onTimeUp, onWordGuessed
           <CardTitle className="text-2xl font-bold text-game-primary">ทายคำลับ</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-4">
+          <div className="bg-game-neutral w-full rounded-lg p-4 text-center">
+            <p className="text-sm text-gray-500">ผู้คุมเกมคือ</p>
+            <h3 className="font-bold text-xl">{masterName}</h3>
+          </div>
+
           <div className={`timer-display ${timeLeft < 60 ? 'text-game-accent' : 'text-game-primary'}`}>
             {formatTime(timeLeft)}
           </div>
@@ -98,7 +133,7 @@ const GameTimer: React.FC<GameTimerProps> = ({ category, onTimeUp, onWordGuessed
           </Button>
           
           <div className="text-center text-sm text-gray-500 mt-4">
-            <p>Master ให้คำใบ้ และทุกคนช่วยกันทายว่าคำลับคืออะไร</p>
+            <p>ถามผู้คุมเกมได้เฉพาะคำถามที่ตอบว่า ใช่ / ไม่ใช่ / ไม่รู้</p>
             <p>เมื่อทายถูกแล้ว ให้กดปุ่ม "ทายคำถูกแล้ว!"</p>
           </div>
         </CardContent>
