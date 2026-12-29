@@ -80,7 +80,7 @@ const GameTimer: React.FC<GameTimerProps> = ({ masterName, category, onTimeUp, o
     setTimerActive(false);
   };
   
-  // หยุดเวลาไว้ก่อน แล้วถามยืนยัน เพราะเข้าหน้าโหวตแล้วย้อนกลับไม่ได้
+  // หยุดเวลาไว้ก่อน แล้วถามยืนยัน เพราะไปต่อแล้วย้อนกลับไม่ได้
   const handleWordGuessed = () => {
     if (!canTap()) return;
     setTimerActive(false);
@@ -158,9 +158,9 @@ const GameTimer: React.FC<GameTimerProps> = ({ masterName, category, onTimeUp, o
       <ConfirmDialog
         open={confirming}
         title="ทายคำลับถูกแล้วใช่ไหม"
-        description="หยุดเวลาไว้แล้ว ถ้าใช่จะไปหน้าโหวต และย้อนกลับมาไม่ได้"
+        description="หยุดเวลาไว้แล้ว ถ้าใช่จะไปจับคนใน และย้อนกลับมาไม่ได้"
         cancelLabel="ยัง เล่นต่อ"
-        confirmLabel="ถูกแล้ว ไปโหวต"
+        confirmLabel="ถูกแล้ว ไปจับคนใน"
         onCancel={handleNotYet}
         onConfirm={() => canTap() && onWordGuessed()}
       />

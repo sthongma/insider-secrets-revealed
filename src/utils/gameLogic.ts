@@ -36,7 +36,7 @@ export const shuffleArray = <T>(array: T[]): T[] => {
 export const playerLabel = (name: string | undefined, index: number): string =>
   name?.trim() || `ผู้เล่น ${index + 1}`;
 
-// ชื่อซ้ำกันแยกไม่ออกตอนโหวต จึงเติมเลขให้ เช่น "บอย (2)"
+// ชื่อซ้ำกันแยกไม่ออกตอนจับคนใน จึงเติมเลขให้ เช่น "บอย (2)"
 const uniqueNames = (playerCount: number, playerNames: string[]): string[] => {
   const names: string[] = [];
   for (let i = 0; i < playerCount; i++) {
@@ -73,31 +73,6 @@ export const initializeGame = (
     currentPhase: 'start',
     currentPlayerId: -1,
     timer: DEFAULT_TIMER,
-    gameResult: {
-      winningTeam: ''
-    }
+    wordGuessed: false
   };
-};
-
-// กติกา: ทายคำไม่ทัน -> แพ้ทั้งวง · จับคนในได้ -> ชาวเมืองชนะ
-// จับผิดคน หรือคะแนนสูงสุดเท่ากัน -> คนในชนะ
-export const decideResult = (
-  players: Player[],
-  wordGuessed: boolean,
-  votes: Record<number, number>
-): GameState['gameResult'] => {
-  if (!wordGuessed) {
-    return { winningTeam: 'nobody' };
-  }
-
-  const voteCounts: Record<number, number> = {};
-  Object.values(votes).forEach(votedId => {
-    voteCounts[votedId] = (voteCounts[votedId] || 0) + 1;
-  });
-
-  const maxVotes = Math.max(0, ...Object.values(voteCounts));
-  const mostVoted = players.filter(player => maxVotes > 0 && voteCounts[player.id] === maxVotes);
-  const insiderCaught = mostVoted.length === 1 && mostVoted[0].role === 'insider';
-
-  return { winningTeam: insiderCaught ? 'citizens' : 'insider' };
 };

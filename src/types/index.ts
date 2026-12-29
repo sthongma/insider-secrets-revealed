@@ -17,7 +17,6 @@ export type GamePhase =
   | 'player-setup'
   | 'role-reveal' 
   | 'game-play' 
-  | 'voting' 
   | 'result';
 
 export interface GameState {
@@ -27,7 +26,5 @@ export interface GameState {
   currentPhase: GamePhase;
   currentPlayerId: number;
   timer: number;
-  gameResult: {
-    winningTeam: 'citizens' | 'insider' | 'nobody' | '';
-  };
+  wordGuessed: boolean;
 }

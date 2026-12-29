@@ -4,14 +4,13 @@ import GameStart from '@/components/GameStart';
 import PlayerSetup from '@/components/PlayerSetup';
 import RoleReveal from '@/components/RoleReveal';
 import GameTimer from '@/components/GameTimer';
-import VotingPhase from '@/components/VotingPhase';
 import GameResult from '@/components/GameResult';
 import { GameState, GamePhase } from '@/types';
 import { markWordUsed } from '@/data/words';
 import { clearRound, useSavedState } from '@/utils/savedGame';
 import { Button } from '@/components/ui/button';
 import ConfirmDialog from '@/components/ConfirmDialog';
-import { initializeGame, decideResult, MAX_PLAYERS } from '@/utils/gameLogic';
+import { initializeGame, MAX_PLAYERS } from '@/utils/gameLogic';
 
 const Index = () => {
   const { toast } = useToast();
@@ -20,7 +19,7 @@ const Index = () => {
   const [playerCount, setPlayerCount] = useSavedState<number>('playerCount', () => 4);
   const [playerNames, setPlayerNames] = useSavedState<string[]>('playerNames', () => Array(MAX_PLAYERS).fill(''));
   const [leaving, setLeaving] = useState<boolean>(false);
-  const inRound = gamePhase === 'role-reveal' || gamePhase === 'game-play' || gamePhase === 'voting';
+  const inRound = gamePhase === 'role-reveal' || gamePhase === 'game-play';
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -53,7 +52,6 @@ const Index = () => {
   };
 
   const handleTimeUp = () => {
-    setGameState({ ...gameState, gameResult: decideResult(gameState.players, false, {}) });
     setGamePhase('result');
 
     toast({
@@ -64,17 +62,8 @@ const Index = () => {
   };
 
   const handleWordGuessed = () => {
-    setGamePhase('voting');
-  };
-
-  const handleVotingComplete = (votes: Record<number, number>) => {
-    setGameState({ ...gameState, gameResult: decideResult(gameState.players, true, votes) });
+    setGameState({ ...gameState, wordGuessed: true });
     setGamePhase('result');
-    
-    toast({
-      title: "การโหวตเสร็จสิ้น",
-      description: "กำลังประมวลผลผู้ชนะ...",
-    });
   };
 
   const handlePlayAgain = () => {
@@ -126,9 +115,6 @@ const Index = () => {
             onWordGuessed={handleWordGuessed} 
           />
         );
-      
-      case 'voting':
-        return <VotingPhase players={gameState.players} onVotingComplete={handleVotingComplete} />;
       
       case 'result':
         return <GameResult gameState={gameState} onPlayAgain={handlePlayAgain} />;
