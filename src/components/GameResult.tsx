@@ -1,4 +1,5 @@
 import React from 'react';
+import { Eye } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GameState, ROLE_NAMES } from "@/types";
@@ -56,8 +57,8 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, onPlayAgain }) => {
                   onClick={() => canTap() && !revealed && setRevealedIds([...revealedIds, player.id])}
                 >
                   <span className="truncate">{player.name}</span>
-                  <span className={revealed ? 'font-bold' : 'text-sm font-normal text-gray-500'}>
-                    {revealed ? ROLE_NAMES[player.role] : 'กดเพื่อดู'}
+                  <span className={revealed ? 'font-bold' : 'text-gray-500'}>
+                    {revealed ? ROLE_NAMES[player.role] : <><Eye aria-hidden /><span className="sr-only">กดเพื่อดู</span></>}
                   </span>
                 </Button>
               );

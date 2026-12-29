@@ -158,7 +158,7 @@ const GameTimer: React.FC<GameTimerProps> = ({ masterName, category, onTimeUp, o
       <ConfirmDialog
         open={confirming}
         title="ทายคำลับถูกแล้วใช่ไหม"
-        description="หยุดเวลาไว้แล้ว ถ้าใช่จะไปจับคนใน และย้อนกลับมาไม่ได้"
+        description="เวลาหยุดอยู่ ไปต่อแล้วย้อนกลับไม่ได้"
         cancelLabel="ยัง เล่นต่อ"
         confirmLabel="ถูกแล้ว ไปจับคนใน"
         onCancel={handleNotYet}

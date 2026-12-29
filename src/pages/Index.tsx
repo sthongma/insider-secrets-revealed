@@ -135,6 +135,7 @@ const Index = () => {
         description="เกมนี้จะไม่มีผลแพ้ชนะ แต่ชื่อผู้เล่นยังอยู่"
         cancelLabel="เล่นต่อ"
         confirmLabel="ออก"
+        risky
         onCancel={() => setLeaving(false)}
         onConfirm={handleLeave}
       />
