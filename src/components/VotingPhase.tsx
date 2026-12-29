@@ -12,8 +12,8 @@ interface VotingPhaseProps {
 }
 
 const VotingPhase: React.FC<VotingPhaseProps> = ({ players, onVotingComplete }) => {
-  const [currentPlayerIndex, setCurrentPlayerIndex] = useSavedState<number>('voterIndex', () => 0);
   const [votes, setVotes] = useSavedState<Record<number, number>>('votes', () => ({}));
+  const currentPlayerIndex = Object.keys(votes).length;
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const canTap = useTapGuard(currentPlayerIndex);
 
@@ -30,12 +30,11 @@ const VotingPhase: React.FC<VotingPhaseProps> = ({ players, onVotingComplete }) 
 
     // บันทึกการโหวต
     const newVotes = { ...votes, [currentPlayer.id]: selectedId };
-    setVotes(newVotes);
     setSelectedId(null);
     
     // ไปยังผู้เล่นถัดไป
     if (currentPlayerIndex < players.length - 1) {
-      setCurrentPlayerIndex(prevIndex => prevIndex + 1);
+      setVotes(newVotes);
     } else {
       // ถ้าเป็นผู้เล่นสุดท้ายแล้ว
       onVotingComplete(newVotes);

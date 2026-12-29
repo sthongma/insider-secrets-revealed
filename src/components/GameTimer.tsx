@@ -1,16 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import { DEFAULT_TIMER } from "@/utils/gameLogic";
 import { useTapGuard } from "@/hooks/use-tap-guard";
 import { useSavedState } from "@/utils/savedGame";
@@ -99,8 +90,7 @@ const GameTimer: React.FC<GameTimerProps> = ({ masterName, category, onTimeUp, o
   const handleNotYet = () => {
     if (!canTap()) return;
     setConfirming(false);
-    setEndsAt(Date.now() + timeLeft * 1000);
-    setTimerActive(true);
+    handleStart();
   };
   
   return (
@@ -165,18 +155,15 @@ const GameTimer: React.FC<GameTimerProps> = ({ masterName, category, onTimeUp, o
         </CardContent>
       </Card>
 
-      <AlertDialog open={confirming}>
-        <AlertDialogContent className="font-prompt max-w-[90vw] sm:max-w-md rounded-lg">
-          <AlertDialogHeader>
-            <AlertDialogTitle>ทายคำลับถูกแล้วใช่ไหม</AlertDialogTitle>
-            <AlertDialogDescription>หยุดเวลาไว้แล้ว ถ้าใช่จะไปหน้าโหวต และย้อนกลับมาไม่ได้</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel onClick={handleNotYet}>ยัง เล่นต่อ</AlertDialogCancel>
-            <AlertDialogAction onClick={() => canTap() && onWordGuessed()}>ถูกแล้ว ไปโหวต</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={confirming}
+        title="ทายคำลับถูกแล้วใช่ไหม"
+        description="หยุดเวลาไว้แล้ว ถ้าใช่จะไปหน้าโหวต และย้อนกลับมาไม่ได้"
+        cancelLabel="ยัง เล่นต่อ"
+        confirmLabel="ถูกแล้ว ไปโหวต"
+        onCancel={handleNotYet}
+        onConfirm={() => canTap() && onWordGuessed()}
+      />
     </div>
   );
 };

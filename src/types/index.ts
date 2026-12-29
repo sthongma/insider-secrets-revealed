@@ -27,10 +27,7 @@ export interface GameState {
   currentPhase: GamePhase;
   currentPlayerId: number;
   timer: number;
-  votes: Record<number, number>; // playerId -> votedForPlayerId
   gameResult: {
-    wordGuessed: boolean;
-    insiderCaught: boolean;
     winningTeam: 'citizens' | 'insider' | 'nobody' | '';
   };
 }

@@ -37,8 +37,8 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, onPlayAgain }) => {
                gameResult.winningTeam === 'nobody' ? 'แพ้ทั้งวง!' : 'คนในชนะ!'}
             </h3>
             <p className="text-sm">
-              {!gameResult.wordGuessed ? 'หมดเวลาก่อนทายคำลับถูก' :
-               gameResult.insiderCaught 
+              {gameResult.winningTeam === 'nobody' ? 'หมดเวลาก่อนทายคำลับถูก' :
+               gameResult.winningTeam === 'citizens'
                 ? 'จับคนในได้สำเร็จ!' 
                 : 'จับคนในไม่ได้!'}
             </p>

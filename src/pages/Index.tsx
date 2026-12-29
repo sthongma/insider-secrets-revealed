@@ -10,16 +10,7 @@ import { GameState, GamePhase } from '@/types';
 import { markWordUsed } from '@/data/words';
 import { clearRound, useSavedState } from '@/utils/savedGame';
 import { Button } from '@/components/ui/button';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import ConfirmDialog from '@/components/ConfirmDialog';
 import { initializeGame, decideResult, MAX_PLAYERS } from '@/utils/gameLogic';
 
 const Index = () => {
@@ -77,7 +68,7 @@ const Index = () => {
   };
 
   const handleVotingComplete = (votes: Record<number, number>) => {
-    setGameState({ ...gameState, votes, gameResult: decideResult(gameState.players, true, votes) });
+    setGameState({ ...gameState, gameResult: decideResult(gameState.players, true, votes) });
     setGamePhase('result');
     
     toast({
@@ -87,6 +78,11 @@ const Index = () => {
   };
 
   const handlePlayAgain = () => {
+    setGamePhase('player-setup');
+  };
+
+  const handleLeave = () => {
+    setLeaving(false);
     setGamePhase('player-setup');
   };
 
@@ -153,18 +149,15 @@ const Index = () => {
       )}
       {renderGamePhase()}
 
-      <AlertDialog open={leaving} onOpenChange={setLeaving}>
-        <AlertDialogContent className="font-prompt max-w-[90vw] sm:max-w-md rounded-lg">
-          <AlertDialogHeader>
-            <AlertDialogTitle>ออกจากเกมนี้ไหม</AlertDialogTitle>
-            <AlertDialogDescription>เกมนี้จะไม่มีผลแพ้ชนะ แต่ชื่อผู้เล่นยังอยู่</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel>เล่นต่อ</AlertDialogCancel>
-            <AlertDialogAction onClick={() => setGamePhase('player-setup')}>ออก</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={leaving}
+        title="ออกจากเกมนี้ไหม"
+        description="เกมนี้จะไม่มีผลแพ้ชนะ แต่ชื่อผู้เล่นยังอยู่"
+        cancelLabel="เล่นต่อ"
+        confirmLabel="ออก"
+        onCancel={() => setLeaving(false)}
+        onConfirm={handleLeave}
+      />
     </div>
   );
 };
