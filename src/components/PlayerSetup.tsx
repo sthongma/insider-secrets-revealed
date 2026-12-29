@@ -78,7 +78,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
           
           <Separator className="my-2" />
           
-          <div className="space-y-3 mt-2 max-h-[300px] overflow-y-auto pr-2">
+          <div className="space-y-3 mt-1 max-h-[308px] overflow-y-auto py-1 pr-2">
             {Array.from({ length: playerCount }).map((_, index) => (
               <div key={index} className="flex items-center gap-2">
                 <span className="w-6 text-center font-medium">{index + 1}</span>

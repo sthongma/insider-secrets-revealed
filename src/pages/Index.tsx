@@ -53,12 +53,6 @@ const Index = () => {
 
   const handleTimeUp = () => {
     setGamePhase('result');
-
-    toast({
-      title: "หมดเวลา!",
-      description: "ทายคำไม่ทัน แพ้ทั้งวง",
-      variant: "destructive"
-    });
   };
 
   const handleWordGuessed = () => {

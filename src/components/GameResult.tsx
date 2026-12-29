@@ -10,10 +10,11 @@ interface GameResultProps {
   onPlayAgain: () => void;
 }
 
-const ROLE_COLORS = {
-  master: 'text-game-primary',
-  insider: 'text-game-accent',
-  citizen: 'text-gray-600',
+// แถวที่เปิดแล้วเป็นพื้นเรียบ ให้ต่างจากแถวที่ยังกดได้ และคนในเด่นที่สุด
+const REVEALED_STYLES = {
+  master: 'bg-game-neutral border-transparent text-game-primary',
+  insider: 'bg-game-accent border-transparent text-white hover:bg-game-accent hover:text-white',
+  citizen: 'bg-game-neutral border-transparent text-gray-600',
 };
 
 const GameResult: React.FC<GameResultProps> = ({ gameState, onPlayAgain }) => {
@@ -22,14 +23,15 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, onPlayAgain }) => {
   const [revealedIds, setRevealedIds] = useSavedState<number[]>('revealedIds', () =>
     players.filter(p => p.role === 'master').map(p => p.id)
   );
+  const caught = players.find(p => p.role === 'insider' && revealedIds.includes(p.id));
   const canTap = useTapGuard('result');
 
   return (
     <div className="game-container">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold text-game-primary">
-            {wordGuessed ? 'ใครคือคนใน?' : 'แพ้ทั้งวง!'}
+          <CardTitle className={`text-2xl font-bold break-words ${caught || !wordGuessed ? 'text-game-accent' : 'text-game-primary'}`}>
+            {!wordGuessed ? 'แพ้ทั้งวง!' : caught ? `คนในคือ ${caught.name}` : 'ใครคือคนใน?'}
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-4">
@@ -38,11 +40,10 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, onPlayAgain }) => {
             <h2 className="font-bold text-2xl">{secretWord}</h2>
           </div>
 
-          <p className="text-center text-sm text-gray-500">
-            {wordGuessed
-              ? 'นับสามแล้วชี้พร้อมกัน จากนั้นกดชื่อคนที่ถูกชี้มากที่สุด'
-              : 'หมดเวลาก่อนทายคำลับถูก กดชื่อเพื่อดูว่าใครเป็นอะไร'}
-          </p>
+          <div className="text-center font-medium">
+            <p>{wordGuessed ? 'นับสามแล้วชี้พร้อมกัน' : 'หมดเวลาก่อนทายคำลับถูก'}</p>
+            <p>{wordGuessed ? 'กดชื่อคนที่ถูกชี้มากที่สุด' : 'กดชื่อเพื่อดูบทบาท'}</p>
+          </div>
 
           <div className="w-full space-y-2">
             {players.map(player => {
@@ -51,11 +52,11 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, onPlayAgain }) => {
                 <Button
                   key={player.id}
                   variant="outline"
-                  className="player-btn justify-between w-full"
+                  className={`player-btn h-auto py-3 text-lg justify-between gap-3 ${revealed ? REVEALED_STYLES[player.role] : ''}`}
                   onClick={() => canTap() && !revealed && setRevealedIds([...revealedIds, player.id])}
                 >
                   <span className="truncate">{player.name}</span>
-                  <span className={revealed ? `font-bold ${ROLE_COLORS[player.role]}` : 'text-sm font-normal text-gray-500'}>
+                  <span className={revealed ? 'font-bold' : 'text-sm font-normal text-gray-500'}>
                     {revealed ? ROLE_NAMES[player.role] : 'กดเพื่อดู'}
                   </span>
                 </Button>
@@ -64,9 +65,9 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, onPlayAgain }) => {
           </div>
 
           <Button
-            variant="default"
+            variant={caught ? "default" : "outline"}
             size="lg"
-            className="game-btn-primary w-full mt-4"
+            className="w-full mt-4"
             onClick={() => canTap() && onPlayAgain()}
           >
             เล่นอีกครั้ง

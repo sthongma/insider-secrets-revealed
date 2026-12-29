@@ -30,7 +30,7 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onConfirm
 }) => (
   <AlertDialog open={open}>
-    <AlertDialogContent className="font-prompt max-w-[90vw] sm:max-w-md rounded-lg">
+    <AlertDialogContent className="font-prompt max-w-[90vw] sm:max-w-md rounded-lg" onEscapeKeyDown={onCancel}>
       <AlertDialogHeader>
         <AlertDialogTitle>{title}</AlertDialogTitle>
         <AlertDialogDescription>{description}</AlertDialogDescription>
