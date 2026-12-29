@@ -118,7 +118,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
             <Button 
               variant="default" 
               onClick={handleSubmit} 
-              className="flex-1 bg-game-primary hover:bg-blue-900"
+              className="flex-1"
             >
               เริ่มเกม
             </Button>
