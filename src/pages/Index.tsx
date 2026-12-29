@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { useToast } from '@/components/ui/use-toast';
 import GameStart from '@/components/GameStart';
 import PlayerSetup from '@/components/PlayerSetup';
 import RoleReveal from '@/components/RoleReveal';
@@ -13,7 +12,6 @@ import ConfirmDialog from '@/components/ConfirmDialog';
 import { initializeGame, MAX_PLAYERS } from '@/utils/gameLogic';
 
 const Index = () => {
-  const { toast } = useToast();
   const [gameState, setGameState] = useSavedState<GameState>('gameState', () => initializeGame());
   const [gamePhase, setGamePhase] = useSavedState<GamePhase>('gamePhase', () => 'start');
   const [playerCount, setPlayerCount] = useSavedState<number>('playerCount', () => 4);
@@ -35,20 +33,10 @@ const Index = () => {
     clearRound();
     setGameState(newGameState);
     setGamePhase('role-reveal');
-    
-    toast({
-      title: "เริ่มเกม",
-      description: `เกมเริ่มต้นด้วยผู้เล่น ${playerCount} คน`,
-    });
   };
 
   const handleAllRolesRevealed = () => {
     setGamePhase('game-play');
-    
-    toast({
-      title: "เปิดเผยบทบาทเสร็จสิ้น",
-      description: "ถามผู้คุมเกมได้เฉพาะคำถามที่ตอบว่า ใช่ / ไม่ใช่ / ไม่รู้",
-    });
   };
 
   const handleTimeUp = () => {
