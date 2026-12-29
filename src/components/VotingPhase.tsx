@@ -1,8 +1,10 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Player } from "@/types";
+import { useTapGuard } from "@/hooks/use-tap-guard";
+import { useSavedState } from "@/utils/savedGame";
 
 interface VotingPhaseProps {
   players: Player[];
@@ -10,17 +12,26 @@ interface VotingPhaseProps {
 }
 
 const VotingPhase: React.FC<VotingPhaseProps> = ({ players, onVotingComplete }) => {
-  const [currentPlayerIndex, setCurrentPlayerIndex] = useState<number>(0);
-  const [votes, setVotes] = useState<Record<number, number>>({});
+  const [currentPlayerIndex, setCurrentPlayerIndex] = useSavedState<number>('voterIndex', () => 0);
+  const [votes, setVotes] = useSavedState<Record<number, number>>('votes', () => ({}));
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const canTap = useTapGuard(currentPlayerIndex);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [currentPlayerIndex]);
   
   const currentPlayer = players[currentPlayerIndex];
   // ทุกคนรู้อยู่แล้วว่าใครเป็นผู้คุมเกม จึงไม่ใช่ผู้ต้องสงสัย
   const otherPlayers = players.filter(p => p.id !== currentPlayer.id && p.role !== 'master');
   
-  const handleVote = (votedPlayerId: number) => {
+  const handleVote = () => {
+    if (!canTap() || selectedId === null) return;
+
     // บันทึกการโหวต
-    const newVotes = { ...votes, [currentPlayer.id]: votedPlayerId };
+    const newVotes = { ...votes, [currentPlayer.id]: selectedId };
     setVotes(newVotes);
+    setSelectedId(null);
     
     // ไปยังผู้เล่นถัดไป
     if (currentPlayerIndex < players.length - 1) {
@@ -38,22 +49,35 @@ const VotingPhase: React.FC<VotingPhaseProps> = ({ players, onVotingComplete }) 
           <CardTitle className="text-2xl font-bold text-game-primary">จับคนใน</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-4">
-          <div className="bg-game-neutral w-full rounded-lg p-4 text-center">
+          <div className="sticky top-0 z-10 bg-game-neutral w-full rounded-lg p-4 text-center">
             <h3 className="font-bold text-xl">{currentPlayer.name}</h3>
             <p className="text-sm text-gray-500">เลือกคนที่คุณคิดว่าเป็นคนใน</p>
           </div>
           
-          <div className="w-full space-y-2 mt-2">
+          <div key={currentPlayer.id} className="w-full space-y-2 mt-2">
             {otherPlayers.map(player => (
               <Button 
                 key={player.id}
-                variant="outline"
+                variant={player.id === selectedId ? "default" : "outline"}
+                aria-pressed={player.id === selectedId}
                 className="player-btn justify-start w-full"
-                onClick={() => handleVote(player.id)}
+                onClick={() => canTap() && setSelectedId(player.id)}
               >
                 {player.name}
               </Button>
             ))}
+          </div>
+
+          <div className="sticky bottom-0 w-full bg-white py-2">
+            <Button
+              variant="default"
+              size="lg"
+              className="game-btn-primary w-full"
+              disabled={selectedId === null}
+              onClick={handleVote}
+            >
+              ยืนยันโหวต
+            </Button>
           </div>
           
           <div className="w-full mt-2 bg-gray-200 rounded-full h-2">

@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { MAX_PLAYERS } from "@/utils/gameLogic";
+import { useTapGuard } from "@/hooks/use-tap-guard";
 
 interface PlayerSetupProps {
   playerCount: number;
@@ -32,6 +33,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
   onBack
 }) => {
   const [selectedMaster, setSelectedMaster] = useState<string>("-1");
+  const canTap = useTapGuard("setup");
 
   const handlePlayerCountChange = (value: number[]) => {
     onPlayerCountChange(value[0]);
@@ -47,6 +49,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
   };
 
   const handleSubmit = () => {
+    if (!canTap()) return;
     onStartGame(
       playerCount, 
       playerNames.slice(0, playerCount), 
@@ -101,7 +104,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
                 <SelectItem value="-1">สุ่มผู้คุมเกม</SelectItem>
                 {Array.from({ length: playerCount }).map((_, index) => (
                   <SelectItem key={index} value={index.toString()}>
-                    {playerNames[index] || `ผู้เล่น ${index + 1}`}
+                    {playerNames[index].trim() || `ผู้เล่น ${index + 1}`}
                   </SelectItem>
                 ))}
               </SelectContent>

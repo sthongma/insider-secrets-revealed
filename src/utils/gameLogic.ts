@@ -33,12 +33,25 @@ export const shuffleArray = <T>(array: T[]): T[] => {
   return newArray;
 };
 
+// ชื่อซ้ำกันแยกไม่ออกตอนโหวต จึงเติมเลขให้ เช่น "บอย (2)"
+const uniqueNames = (playerCount: number, playerNames: string[]): string[] => {
+  const names: string[] = [];
+  for (let i = 0; i < playerCount; i++) {
+    const base = playerNames[i]?.trim() || `ผู้เล่น ${i + 1}`;
+    let name = base;
+    for (let n = 2; names.includes(name); n++) name = `${base} (${n})`;
+    names.push(name);
+  }
+  return names;
+};
+
 export const createPlayers = (playerCount: number, playerNames: string[], masterIndex?: number): Player[] => {
   const roles = assignRoles(playerCount, masterIndex);
+  const names = uniqueNames(playerCount, playerNames);
   
   return Array.from({ length: playerCount }, (_, i) => ({
     id: i,
-    name: playerNames[i] || `ผู้เล่น ${i + 1}`,
+    name: names[i],
     role: roles[i]
   }));
 };

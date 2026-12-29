@@ -3,6 +3,8 @@ import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Player, ROLE_NAMES } from "@/types";
+import { useTapGuard } from "@/hooks/use-tap-guard";
+import { useSavedState } from "@/utils/savedGame";
 
 interface RoleRevealProps {
   players: Player[];
@@ -17,17 +19,21 @@ const RoleReveal: React.FC<RoleRevealProps> = ({
   category,
   onAllRolesRevealed 
 }) => {
-  const [currentPlayerIndex, setCurrentPlayerIndex] = useState<number>(0);
+  const [currentPlayerIndex, setCurrentPlayerIndex] = useSavedState<number>('revealIndex', () => 0);
   const [isRevealed, setIsRevealed] = useState<boolean>(false);
   
+  const canTap = useTapGuard(`${currentPlayerIndex}-${isRevealed}`);
+
   const currentPlayer = players[currentPlayerIndex];
   const shouldShowWord = currentPlayer.role === 'master' || currentPlayer.role === 'insider';
   
   const handleReveal = () => {
+    if (!canTap()) return;
     setIsRevealed(true);
   };
   
   const handleNext = () => {
+    if (!canTap()) return;
     setIsRevealed(false);
     
     if (currentPlayerIndex < players.length - 1) {

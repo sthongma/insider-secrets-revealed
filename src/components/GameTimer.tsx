@@ -1,7 +1,19 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { DEFAULT_TIMER } from "@/utils/gameLogic";
+import { useTapGuard } from "@/hooks/use-tap-guard";
+import { useSavedState } from "@/utils/savedGame";
 
 interface GameTimerProps {
   masterName: string;
@@ -11,9 +23,12 @@ interface GameTimerProps {
 }
 
 const GameTimer: React.FC<GameTimerProps> = ({ masterName, category, onTimeUp, onWordGuessed }) => {
-  const [timeLeft, setTimeLeft] = useState<number>(DEFAULT_TIMER);
-  const [timerActive, setTimerActive] = useState<boolean>(false);
-  const endsAt = useRef<number>(0);
+  const [timeLeft, setTimeLeft] = useSavedState<number>('timeLeft', () => DEFAULT_TIMER);
+  const [timerActive, setTimerActive] = useSavedState<boolean>('timerActive', () => false);
+  const [endsAt, setEndsAt] = useSavedState<number>('endsAt', () => 0);
+  const [confirming, setConfirming] = useState<boolean>(false);
+  const canTap = useTapGuard(confirming);
+  const started = timerActive || timeLeft < DEFAULT_TIMER;
   
   const formatTime = (seconds: number): string => {
     const mins = Math.floor(seconds / 60);
@@ -27,7 +42,7 @@ const GameTimer: React.FC<GameTimerProps> = ({ masterName, category, onTimeUp, o
     if (timerActive && timeLeft > 0) {
       interval = setInterval(() => {
         // นับจากเวลาจริง เพราะเบราว์เซอร์หยุดตัวจับเวลาตอนมือถือล็อกจอ
-        setTimeLeft(Math.max(0, Math.ceil((endsAt.current - Date.now()) / 1000)));
+        setTimeLeft(Math.max(0, Math.ceil((endsAt - Date.now()) / 1000)));
       }, 250);
     } else if (timeLeft === 0) {
       onTimeUp();
@@ -36,7 +51,7 @@ const GameTimer: React.FC<GameTimerProps> = ({ masterName, category, onTimeUp, o
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [timerActive, timeLeft, onTimeUp]);
+  }, [timerActive, timeLeft, endsAt, setTimeLeft, onTimeUp]);
   
   // กันจอมือถือดับระหว่างจับเวลา (เบราว์เซอร์ที่ไม่รองรับก็ยังเล่นได้)
   useEffect(() => {
@@ -65,7 +80,8 @@ const GameTimer: React.FC<GameTimerProps> = ({ masterName, category, onTimeUp, o
   }, [timerActive]);
 
   const handleStart = () => {
-    endsAt.current = Date.now() + timeLeft * 1000;
+    if (!canTap()) return;
+    setEndsAt(Date.now() + timeLeft * 1000);
     setTimerActive(true);
   };
   
@@ -73,9 +89,18 @@ const GameTimer: React.FC<GameTimerProps> = ({ masterName, category, onTimeUp, o
     setTimerActive(false);
   };
   
+  // หยุดเวลาไว้ก่อน แล้วถามยืนยัน เพราะเข้าหน้าโหวตแล้วย้อนกลับไม่ได้
   const handleWordGuessed = () => {
+    if (!canTap()) return;
     setTimerActive(false);
-    onWordGuessed();
+    setConfirming(true);
+  };
+
+  const handleNotYet = () => {
+    if (!canTap()) return;
+    setConfirming(false);
+    setEndsAt(Date.now() + timeLeft * 1000);
+    setTimerActive(true);
   };
   
   return (
@@ -127,6 +152,7 @@ const GameTimer: React.FC<GameTimerProps> = ({ masterName, category, onTimeUp, o
             variant="default" 
             size="lg" 
             className="game-btn-secondary w-full mt-2"
+            disabled={!started}
             onClick={handleWordGuessed}
           >
             ทายคำถูกแล้ว!
@@ -138,6 +164,19 @@ const GameTimer: React.FC<GameTimerProps> = ({ masterName, category, onTimeUp, o
           </div>
         </CardContent>
       </Card>
+
+      <AlertDialog open={confirming}>
+        <AlertDialogContent className="font-prompt max-w-[90vw] sm:max-w-md rounded-lg">
+          <AlertDialogHeader>
+            <AlertDialogTitle>ทายคำลับถูกแล้วใช่ไหม</AlertDialogTitle>
+            <AlertDialogDescription>หยุดเวลาไว้แล้ว ถ้าใช่จะไปหน้าโหวต และย้อนกลับมาไม่ได้</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel onClick={handleNotYet}>ยัง เล่นต่อ</AlertDialogCancel>
+            <AlertDialogAction onClick={() => canTap() && onWordGuessed()}>ถูกแล้ว ไปโหวต</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

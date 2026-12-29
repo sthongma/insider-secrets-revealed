@@ -96,7 +96,7 @@
 
 @layer components {
   .game-container {
-    @apply min-h-screen p-4 md:p-6 bg-game-neutral flex flex-col items-center justify-center;
+    @apply flex-1 p-4 md:p-6 bg-game-neutral flex flex-col items-center justify-center;
   }
   
   .game-card {
@@ -138,4 +138,9 @@
   .player-btn-selected {
     @apply bg-game-secondary hover:bg-blue-600 text-white border-game-secondary;
   }
+}
+
+/* ดึงหน้าจอลงแล้วไม่รีเฟรชหน้าเว็บกลางเกม */
+html, body {
+  overscroll-behavior-y: none;
 }

@@ -3,6 +3,7 @@ import React from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GameState, ROLE_NAMES } from "@/types";
+import { useTapGuard } from "@/hooks/use-tap-guard";
 
 interface GameResultProps {
   gameState: GameState;
@@ -11,6 +12,7 @@ interface GameResultProps {
 
 const GameResult: React.FC<GameResultProps> = ({ gameState, onPlayAgain }) => {
   const { players, secretWord, category, gameResult } = gameState;
+  const canTap = useTapGuard('result');
   
   const master = players.find(p => p.role === 'master');
   const insider = players.find(p => p.role === 'insider');
@@ -65,7 +67,7 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, onPlayAgain }) => {
             variant="default" 
             size="lg" 
             className="game-btn-primary w-full mt-4" 
-            onClick={onPlayAgain}
+            onClick={() => canTap() && onPlayAgain()}
           >
             เล่นอีกครั้ง
           </Button>

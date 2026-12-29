@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useToast } from '@/components/ui/use-toast';
 import GameStart from '@/components/GameStart';
 import PlayerSetup from '@/components/PlayerSetup';
@@ -8,14 +8,32 @@ import VotingPhase from '@/components/VotingPhase';
 import GameResult from '@/components/GameResult';
 import { GameState, GamePhase } from '@/types';
 import { markWordUsed } from '@/data/words';
+import { clearRound, useSavedState } from '@/utils/savedGame';
+import { Button } from '@/components/ui/button';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { initializeGame, decideResult, MAX_PLAYERS } from '@/utils/gameLogic';
 
 const Index = () => {
   const { toast } = useToast();
-  const [gameState, setGameState] = useState<GameState>(() => initializeGame());
-  const [gamePhase, setGamePhase] = useState<GamePhase>('start');
-  const [playerCount, setPlayerCount] = useState<number>(4);
-  const [playerNames, setPlayerNames] = useState<string[]>(Array(MAX_PLAYERS).fill(''));
+  const [gameState, setGameState] = useSavedState<GameState>('gameState', () => initializeGame());
+  const [gamePhase, setGamePhase] = useSavedState<GamePhase>('gamePhase', () => 'start');
+  const [playerCount, setPlayerCount] = useSavedState<number>('playerCount', () => 4);
+  const [playerNames, setPlayerNames] = useSavedState<string[]>('playerNames', () => Array(MAX_PLAYERS).fill(''));
+  const [leaving, setLeaving] = useState<boolean>(false);
+  const inRound = gamePhase === 'role-reveal' || gamePhase === 'game-play' || gamePhase === 'voting';
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [gamePhase]);
 
   const handleStartGame = () => {
     setGamePhase('player-setup');
@@ -24,6 +42,7 @@ const Index = () => {
   const handlePlayerSetup = (playerCount: number, playerNames: string[], masterIndex?: number) => {
     const newGameState = initializeGame(playerCount, playerNames, masterIndex);
     markWordUsed(newGameState.secretWord);
+    clearRound();
     setGameState(newGameState);
     setGamePhase('role-reveal');
     
@@ -55,11 +74,6 @@ const Index = () => {
 
   const handleWordGuessed = () => {
     setGamePhase('voting');
-    
-    toast({
-      title: "ทายคำถูกแล้ว!",
-      description: "เริ่มโหวตหาผู้ต้องสงสัย",
-    });
   };
 
   const handleVotingComplete = (votes: Record<number, number>) => {
@@ -129,8 +143,28 @@ const Index = () => {
   };
 
   return (
-    <div className="font-prompt min-h-screen bg-game-neutral">
+    <div className="font-prompt min-h-screen bg-game-neutral flex flex-col">
+      {inRound && (
+        <div className="flex justify-end px-4 pt-2">
+          <Button variant="ghost" size="sm" className="text-gray-500" onClick={() => setLeaving(true)}>
+            ออกจากเกมนี้
+          </Button>
+        </div>
+      )}
       {renderGamePhase()}
+
+      <AlertDialog open={leaving} onOpenChange={setLeaving}>
+        <AlertDialogContent className="font-prompt max-w-[90vw] sm:max-w-md rounded-lg">
+          <AlertDialogHeader>
+            <AlertDialogTitle>ออกจากเกมนี้ไหม</AlertDialogTitle>
+            <AlertDialogDescription>เกมนี้จะไม่มีผลแพ้ชนะ แต่ชื่อผู้เล่นยังอยู่</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel>เล่นต่อ</AlertDialogCancel>
+            <AlertDialogAction onClick={() => setGamePhase('player-setup')}>ออก</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
