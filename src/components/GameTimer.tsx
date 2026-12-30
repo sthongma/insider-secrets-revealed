@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { sparkArt } from "@/game/heroArt";
 import { useMood } from "@/game/motion";
+import { tick, warning } from "@/game/sound";
 import { DEFAULT_TIMER } from "@/utils/gameLogic";
 import { useTapGuard } from "@/hooks/use-tap-guard";
 import { useSavedState } from "@/utils/savedGame";
@@ -46,6 +47,12 @@ const GameTimer: React.FC<GameTimerProps> = ({ masterName, onTimeUp, onWordGuess
       if (interval) clearInterval(interval);
     };
   }, [timerActive, timeLeft, endsAt, setTimeLeft, onTimeUp]);
+
+  useEffect(() => {
+    if (!timerActive) return;
+    if (timeLeft === 60) warning();
+    if (timeLeft > 0 && timeLeft <= 10) tick(timeLeft);
+  }, [timerActive, timeLeft]);
 
   // กันจอมือถือดับระหว่างจับเวลา (เบราว์เซอร์ที่ไม่รองรับก็ยังเล่นได้)
   useEffect(() => {

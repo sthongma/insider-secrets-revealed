@@ -6,6 +6,7 @@ import GameTimer from '@/components/GameTimer';
 import GameResult from '@/components/GameResult';
 import { GameState, GamePhase, Scores } from '@/types';
 import { markWordUsed } from '@/data/words';
+import { buzzer, ding } from '@/game/sound';
 import { clearRound, useSavedState } from '@/utils/savedGame';
 import { Button } from '@/components/ui/button';
 import ConfirmDialog from '@/components/ConfirmDialog';
@@ -45,10 +46,12 @@ const Index = () => {
   };
 
   const handleTimeUp = () => {
+    buzzer();
     setGamePhase('result');
   };
 
   const handleWordGuessed = () => {
+    ding();
     setGameState({ ...gameState, wordGuessed: true });
     setGamePhase('result');
   };

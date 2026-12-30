@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { drumroll, thud } from '@/game/sound';
 
 // การเคลื่อนไหวทั้งเกมอยู่ที่นี่ คนที่ตั้งเครื่องให้ลดการเคลื่อนไหวจะเห็นผลทันทีโดยไม่มีท่า
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -34,12 +35,14 @@ export const shake = async (el: HTMLElement, ms: number) => {
     return { transform: `translate(${a * 0.9}px, ${-k * 6}px) rotate(${a}deg) scale(${1 + k * 0.06})` };
   });
   vibrate([20, 90, 20, 80, 30, 60, 40, 40, 60, 20, 90]);
+  if (!calm) drumroll(ms);
   await move(el, frames, { duration: ms, easing: 'linear' });
   el.style.transform = '';
 };
 
-/** ทั้งจอสะเทือน */
+/** ทั้งจอสะเทือน พร้อมเสียงฟาด */
 export const jolt = () => {
+  thud();
   const scene = document.querySelector('.scene');
   if (calm || !scene) return;
   scene.animate(

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Button } from "@/components/ui/button";
 import HeroCard, { HeroCardHandle } from "@/components/HeroCard";
 import { jolt, move, SLAM } from "@/game/motion";
+import { whoosh } from "@/game/sound";
 import { Player, ROLE_NAMES } from "@/types";
 import { useTapGuard } from "@/hooks/use-tap-guard";
 import { useSavedState } from "@/utils/savedGame";
@@ -42,7 +43,8 @@ const RoleReveal: React.FC<RoleRevealProps> = ({ players, secretWord, onAllRoles
     setStep('up');
     await card.current?.flip(true);
     if (!plate.current) return;
-    // ทุกบทได้ป้ายแบบเดียวกัน ท่าเดียวกัน คนข้าง ๆ จึงดูไม่ออกว่าใครได้คำลับ
+    // ทุกบทได้ป้ายแบบเดียวกัน ท่าเดียวกัน เสียงเดียวกัน คนข้าง ๆ จึงดูไม่ออกว่าใครได้คำลับ
+    whoosh();
     plate.current.style.visibility = 'visible';
     await move(plate.current, [{ transform: 'translateX(-110vw) skewX(-30deg)' }, { transform: 'skewX(-8deg)' }], { duration: 480 });
     busy.current = false;
@@ -56,6 +58,7 @@ const RoleReveal: React.FC<RoleRevealProps> = ({ players, secretWord, onAllRoles
     setStep('up');
     await card.current?.flip(false, 420);
     if (!card.current) return;
+    whoosh();
     await move(card.current.el, [{ transform: 'none' }, { transform: 'translateX(120vw) rotate(40deg)' }], { duration: 300, easing: 'ease-in' });
     if (!card.current) return;
     if (last) return onAllRolesRevealed();

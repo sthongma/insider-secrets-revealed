@@ -2,6 +2,7 @@ import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef,
 import { flushSync } from 'react-dom';
 import { heroBack, heroFront, HERO_DEFS } from "@/game/heroArt";
 import { move, shake } from "@/game/motion";
+import { snap } from "@/game/sound";
 import { PlayerRole } from "@/types";
 
 export interface HeroCardHandle {
@@ -44,6 +45,7 @@ const HeroCard = forwardRef<HeroCardHandle, HeroCardProps>(({ role, label, up, f
   const flip = useCallback(async (next: boolean, ms = FLIP_MS) => {
     if (shownNow.current === next) return;
     shownNow.current = next;
+    snap();
     move(lift.current, [{ transform: 'none' }, { transform: 'translateY(-14px) scale(1.07)', offset: 0.45 }, { transform: 'none' }], { duration: ms, easing: 'ease-in-out' });
     await move(inner.current, [{ transform: `${DEPTH} rotateY(0deg)` }, { transform: `${DEPTH} rotateY(90deg)` }], { duration: ms * 0.42, easing: 'cubic-bezier(.6,0,.9,.4)' });
     if (!inner.current) return;

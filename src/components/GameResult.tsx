@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import HeroCard, { HeroCardHandle } from "@/components/HeroCard";
 import { burst, centreOf, jolt, move, sleep, useMood, vibrate } from "@/game/motion";
+import { fanfare, miss, sting, villain, whoosh } from "@/game/sound";
 import { Spot, spotTransform, tableLayout } from "@/game/tableLayout";
 import { GameState, Player, ROLE_NAMES, Scores } from "@/types";
 import { addScores, roundScores } from "@/utils/gameLogic";
@@ -80,6 +81,7 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, scores, roundNo, tot
   // เข้ามาครั้งแรก แจกไพ่ขึ้นมาจากขอบล่าง
   useEffect(() => {
     if (openedIds.length > 0 || pinnedId !== null) return;
+    suspects.forEach((_, i) => whoosh(i * 0.045));
     dealt.current = Promise.all(suspects.map((p, i) =>
       move(cards.current[p.id].el, [{ transform: 'translateY(70vh) rotate(24deg)' }, { transform: 'none' }], { duration: 520, delay: i * 45 }),
     ));
@@ -130,8 +132,13 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, scores, roundNo, tot
     if (!holds.current[id]) return;
     jolt();
     const [x, y] = centreOf(card.el);
-    if (player.role === 'insider') burst(x, y, { colours: ['#ff2d83', '#fff', '#ffdd33'], count: 80, power: 17, big: true, life: 110 });
-    else burst(x, y, { colours: ['#9be22d', '#fff'], count: 20, power: 9 });
+    if (player.role === 'insider') {
+      sting();
+      burst(x, y, { colours: ['#ff2d83', '#fff', '#ffdd33'], count: 80, power: 17, big: true, life: 110 });
+    } else {
+      miss();
+      burst(x, y, { colours: ['#9be22d', '#fff'], count: 20, power: 9 });
+    }
     await sleep(800);
     if (!holds.current[id]) return;
 
@@ -146,6 +153,8 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, scores, roundNo, tot
     setLiftedId(null);
     if (player.role === 'insider') landInCentre(id, 24);
     if (wordGuessed && !decided && (id === pinnedId || player.role === 'insider')) {
+      if (caught) fanfare();
+      else villain();
       burst(innerWidth / 2, innerHeight * 0.18, { colours: PARTY, count: 70, power: 14, life: 120 });
     }
   };
