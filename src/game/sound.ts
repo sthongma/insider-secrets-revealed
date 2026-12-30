@@ -32,7 +32,7 @@ const play = (source: AudioScheduledSourceNode, through: AudioNode, at: number, 
   const start = context.currentTime + at;
   const envelope = context.createGain();
   envelope.gain.setValueAtTime(0, start);
-  envelope.gain.linearRampToValueAtTime(volume, start + Math.min(0.008, length / 4));
+  envelope.gain.linearRampToValueAtTime(volume, start + 0.008);
   // ค้างไว้ก่อนค่อยจาง เสียงสั้น ๆ จึงได้ยินกลางแจ้ง
   envelope.gain.setValueAtTime(volume, start + length * 0.3);
   envelope.gain.exponentialRampToValueAtTime(0.001, start + length);
@@ -41,9 +41,10 @@ const play = (source: AudioScheduledSourceNode, through: AudioNode, at: number, 
   source.stop(start + length);
 };
 
-interface Tone { at?: number; length?: number; volume?: number; to?: number; wave?: OscillatorType }
+interface Hiss { at?: number; length: number; volume: number }
+interface Tone extends Hiss { to?: number; wave?: OscillatorType }
 
-const tone = (pitch: number, { at = 0, length = 0.2, volume = 0.3, to = pitch, wave = 'triangle' }: Tone = {}) => {
+const tone = (pitch: number, { at = 0, length, volume, to = pitch, wave = 'triangle' }: Tone) => {
   if (!audible()) return;
   const start = context.currentTime + at;
   const oscillator = context.createOscillator();
@@ -57,12 +58,11 @@ const tone = (pitch: number, { at = 0, length = 0.2, volume = 0.3, to = pitch, w
   play(oscillator, soften, at, length, volume);
 };
 
-const hiss = (from: number, to: number, { at = 0, length = 0.2, volume = 0.3 } = {}) => {
+const hiss = (from: number, to: number, { at = 0, length, volume }: Hiss) => {
   if (!audible()) return;
   const start = context.currentTime + at;
   const noise = context.createBufferSource();
   noise.buffer = hissing;
-  noise.loop = true;
   const band = context.createBiquadFilter();
   band.type = 'bandpass';
   band.frequency.setValueAtTime(from, start);

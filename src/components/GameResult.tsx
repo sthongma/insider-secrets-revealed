@@ -81,10 +81,11 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, scores, roundNo, tot
   // เข้ามาครั้งแรก แจกไพ่ขึ้นมาจากขอบล่าง
   useEffect(() => {
     if (openedIds.length > 0 || pinnedId !== null) return;
-    suspects.forEach((_, i) => whoosh(i * 0.045));
-    dealt.current = Promise.all(suspects.map((p, i) =>
-      move(cards.current[p.id].el, [{ transform: 'translateY(70vh) rotate(24deg)' }, { transform: 'none' }], { duration: 520, delay: i * 45 }),
-    ));
+    dealt.current = Promise.all(suspects.map((p, i) => {
+      const delay = i * 45;
+      whoosh(delay / 1000);
+      return move(cards.current[p.id].el, [{ transform: 'translateY(70vh) rotate(24deg)' }, { transform: 'none' }], { duration: 520, delay });
+    }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
