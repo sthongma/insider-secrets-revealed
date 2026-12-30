@@ -253,15 +253,18 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, scores, roundNo, tot
         )}
       </div>
 
-      <Dialog open={showScores} onOpenChange={setShowScores}>
+      <Dialog open={showScores} onOpenChange={open => canTap() && setShowScores(open)}>
         <DialogContent className="max-h-[88dvh] grid-rows-[auto_minmax(0,1fr)_auto]">
           <DialogTitle>คะแนนรวม</DialogTitle>
           <DialogDescription className="sr-only">คะแนนของทุกคน มากไปน้อย</DialogDescription>
-          {/* วงใหญ่แบ่งสองคอลัมน์ เห็นครบทุกคนโดยไม่ต้องเลื่อน */}
-          <ul className={`overflow-y-auto ${players.length > 8 ? 'columns-2 gap-6' : ''}`}>
+          {/* วงใหญ่แบ่งสองคอลัมน์ที่โตลงล่างอย่างเดียว ชื่อยาวตัดท้าย จึงเห็นครบทุกคนโดยไม่ต้องเลื่อน */}
+          <ul
+            className={`overflow-y-auto ${players.length > 8 ? 'grid grid-flow-col grid-cols-2 gap-x-6' : ''}`}
+            style={players.length > 8 ? { gridTemplateRows: `repeat(${Math.ceil(players.length / 2)}, auto)` } : undefined}
+          >
             {ranking.map(({ id, name }) => (
-              <li key={id} className="score-row flex break-inside-avoid items-center gap-3 border-b border-white/15 py-1.5 last:border-0 text-[17px]">
-                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{name}</span>
+              <li key={id} className="score-row flex items-center gap-3 border-b border-white/15 py-1.5 last:border-0 text-[17px]">
+                <span className={`min-w-0 flex-1 ${players.length > 8 ? 'truncate' : '[overflow-wrap:anywhere]'}`}>{name}</span>
                 <span className="text-game-lime">{round[id] > 0 && `+${round[id]}`}</span>
                 <span className="shout w-9 text-right text-xl">{total[id]}</span>
               </li>
