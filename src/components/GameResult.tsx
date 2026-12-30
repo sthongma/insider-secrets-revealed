@@ -106,7 +106,7 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, scores, roundNo, tot
 
           {pinned && openedIds.length === 0 && (
             <Button variant="ghost" size="sm" className="text-gray-500" onClick={() => canTap() && setPinnedId(null)}>
-              เลือกผิด เลือกใหม่
+              เปลี่ยนคน
             </Button>
           )}
 
