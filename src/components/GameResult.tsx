@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import SuspectCard from "@/components/SuspectCard";
@@ -45,15 +45,20 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, scores, roundNo, tot
   const champions = ranking.filter(({ name }) => topScore > 0 && total[name] === topScore).map(({ name }) => name);
   const lastRound = roundNo >= totalRounds;
 
+  // เล่นหลายคนหน้าจะยาว ผลออกแล้วจึงเลื่อนกลับขึ้นไปให้เห็นว่าใครชนะ
+  useEffect(() => {
+    if (decided) window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [decided]);
+
   const handlePin = (id: number) => setPinnedId(pinnedId === id ? null : id);
   const handleOpened = useCallback((id: number) => setOpenedIds(ids => [...ids, id]), [setOpenedIds]);
 
   return (
     <div className="game-container">
-      <Card className="w-full max-w-md">
+      <Card className="w-full max-w-md md:max-w-2xl">
         <CardHeader className="text-center">
           <p className="text-sm text-gray-500">ตาที่ {roundNo} จาก {totalRounds}</p>
-          <CardTitle className={`text-2xl font-bold [overflow-wrap:anywhere] ${citizensLost ? 'text-game-accent' : 'text-game-primary'}`}>
+          <CardTitle className={`${decided ? 'text-4xl' : 'text-2xl'} font-bold [overflow-wrap:anywhere] ${citizensLost ? 'text-game-accent' : 'text-game-primary'}`}>
             {title}
           </CardTitle>
         </CardHeader>
@@ -71,6 +76,7 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, scores, roundNo, tot
                 large={suspects.length <= 4}
                 opened={openedIds.includes(player.id)}
                 pinned={player.id === pinnedId}
+                dimmed={decided}
                 onPin={wordGuessed && !decided ? handlePin : undefined}
                 onOpened={handleOpened}
               />
