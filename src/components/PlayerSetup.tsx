@@ -1,9 +1,6 @@
-
 import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
 import {
   Select,
@@ -65,106 +62,88 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
   const handleSubmit = () => {
     if (!canTap()) return;
     onStartGame(
-      playerCount, 
-      playerNames.slice(0, playerCount), 
+      playerCount,
+      playerNames.slice(0, playerCount),
       selectedMaster === "-1" ? undefined : parseInt(selectedMaster)
     );
   };
 
   return (
-    <div className="game-container animate-fade-in">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold text-game-primary">ตั้งค่าผู้เล่น</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+    <main className="scene">
+      <h2 className="shout mb-3 mt-3 text-[34px]">ตั้งค่าผู้เล่น</h2>
+
+      <div className="panel mb-3 w-full space-y-6 text-left">
+        <div>
+          <h3 className="text-xl font-semibold">จำนวนผู้เล่น: {playerCount}</h3>
+          <Slider
+            value={[playerCount]}
+            min={4}
+            max={MAX_PLAYERS}
+            step={1}
+            onValueChange={handlePlayerCountChange}
+            className="mt-3 h-11"
+          />
+        </div>
+
+        {midMatch ? (
+          <div className="flex items-center justify-between">
+            <h3 className="text-xl font-semibold">ตาที่ {roundsDone + 1} จาก {totalRounds}</h3>
+            <Button variant="link" size="sm" onClick={() => setClearing(true)}>เริ่มนับใหม่</Button>
+          </div>
+        ) : (
           <div>
-            <h3 className="text-lg font-medium mb-2">จำนวนผู้เล่น: {playerCount}</h3>
+            <h3 className="text-xl font-semibold">จำนวนตา: {totalRounds}</h3>
             <Slider
-              value={[playerCount]}
-              min={4}
-              max={MAX_PLAYERS}
+              value={[totalRounds]}
+              min={1}
+              max={MAX_ROUNDS}
               step={1}
-              onValueChange={handlePlayerCountChange}
-              className="my-4"
+              onValueChange={(value) => onTotalRoundsChange(value[0])}
+              className="mt-3 h-11"
             />
           </div>
+        )}
 
-          {midMatch ? (
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-medium">ตาที่ {roundsDone + 1} จาก {totalRounds}</h3>
-              <Button variant="outline" size="sm" onClick={() => setClearing(true)}>
-                เริ่มนับใหม่
-              </Button>
-            </div>
-          ) : (
-            <div>
-              <h3 className="text-lg font-medium mb-2">จำนวนตา: {totalRounds}</h3>
-              <Slider
-                value={[totalRounds]}
-                min={1}
-                max={MAX_ROUNDS}
-                step={1}
-                onValueChange={(value) => onTotalRoundsChange(value[0])}
-                className="my-4"
+        <div className="space-y-2.5">
+          {midMatch && <p className="-mb-1 text-right text-game-soft">คะแนน</p>}
+          {Array.from({ length: playerCount }).map((_, index) => (
+            <div key={index} className="flex items-center gap-2">
+              <span className="shout w-7 shrink-0 text-center text-xl text-game-yellow">{index + 1}</span>
+              <Input
+                placeholder={`ชื่อผู้เล่น ${index + 1}`}
+                value={playerNames[index]}
+                onChange={(e) => handleNameChange(index, e.target.value)}
+                className="flex-1"
               />
+              {midMatch && (
+                <span className="player-score shout w-9 text-right text-2xl">{scores[index] ?? 0}</span>
+              )}
             </div>
-          )}
-          
-          <Separator className="my-2" />
-          
-          {midMatch && <p className="text-right text-sm font-medium -mb-3">คะแนน</p>}
+          ))}
+        </div>
 
-          <div className="space-y-3 mt-2">
-            {Array.from({ length: playerCount }).map((_, index) => (
-              <div key={index} className="flex items-center gap-2">
-                <span className="w-6 text-center font-medium">{index + 1}</span>
-                <Input
-                  placeholder={`ชื่อผู้เล่น ${index + 1}`}
-                  value={playerNames[index]}
-                  onChange={(e) => handleNameChange(index, e.target.value)}
-                  className="flex-1"
-                />
-                {midMatch && (
-                  <span className="player-score w-8 text-right text-lg font-bold text-game-primary">{scores[index] ?? 0}</span>
-                )}
-              </div>
-            ))}
-          </div>
+        <div>
+          <h3 className="mb-2 text-xl font-semibold">เลือกผู้คุมเกม</h3>
+          <Select value={selectedMaster} onValueChange={setSelectedMaster}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="สุ่มผู้คุมเกม" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="-1">สุ่มผู้คุมเกม</SelectItem>
+              {Array.from({ length: playerCount }).map((_, index) => (
+                <SelectItem key={index} value={index.toString()}>
+                  {playerLabel(playerNames[index], index)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
 
-          <Separator className="my-2" />
-
-          <div>
-            <h3 className="text-lg font-medium mb-2">เลือกผู้คุมเกม</h3>
-            <Select value={selectedMaster} onValueChange={setSelectedMaster}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="สุ่มผู้คุมเกม" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="-1">สุ่มผู้คุมเกม</SelectItem>
-                {Array.from({ length: playerCount }).map((_, index) => (
-                  <SelectItem key={index} value={index.toString()}>
-                    {playerLabel(playerNames[index], index)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          
-          <div className="flex gap-2 mt-4">
-            <Button variant="outline" onClick={onBack} className="flex-1">
-              กลับ
-            </Button>
-            <Button 
-              variant="default" 
-              onClick={handleSubmit} 
-              className="flex-1"
-            >
-              เริ่มเกม
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="foot flex gap-2">
+        <Button variant="outline" size="lg" onClick={onBack} className="w-28">กลับ</Button>
+        <Button size="lg" onClick={handleSubmit} className="flex-1">แจกไพ่</Button>
+      </div>
 
       <ConfirmDialog
         open={clearing}
@@ -179,7 +158,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
           onNewMatch();
         }}
       />
-    </div>
+    </main>
   );
 };
 

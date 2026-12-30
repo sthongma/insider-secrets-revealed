@@ -1,11 +1,14 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import SuspectCard from "@/components/SuspectCard";
-import { GameState, Scores } from "@/types";
+import HeroCard, { HeroCardHandle } from "@/components/HeroCard";
+import { burst, centreOf, jolt, move, OUT, sleep, useMood, vibrate } from "@/game/motion";
+import { Spot, spotTransform, tableLayout } from "@/game/tableLayout";
+import { GameState, Player, ROLE_NAMES, Scores } from "@/types";
 import { addScores, roundScores } from "@/utils/gameLogic";
 import { useTapGuard } from "@/hooks/use-tap-guard";
+import { useScreenSize } from "@/hooks/use-screen-size";
 import { useSavedState } from "@/utils/savedGame";
 
 interface GameResultProps {
@@ -16,32 +19,56 @@ interface GameResultProps {
   onPlayAgain: (round: Scores) => void;
 }
 
+const GOLD = ['#ffdd33', '#fff'];
+const PARTY = ['#ffdd33', '#fff', '#22d3f5', '#ff2d83'];
+
 const GameResult: React.FC<GameResultProps> = ({ gameState, scores, roundNo, totalRounds, onPlayAgain }) => {
   const { players, secretWord, category, wordGuessed } = gameState;
   const [openedIds, setOpenedIds] = useSavedState<number[]>('openedIds', () => []);
-  // คนที่วงชี้ ต้องเลือกก่อนเปิดการ์ด และใช้ตัดสินแพ้ชนะ
+  // คนที่วงชี้ ต้องเลือกก่อนเปิดไพ่ และใช้ตัดสินแพ้ชนะ
   const [pinnedId, setPinnedId] = useSavedState<number | null>('pinnedId', () => null);
+  // ใบที่ลอยอยู่เหนือโต๊ะ · ฉากมืดอยู่จนกว่าผลจะออก
+  const [liftedId, setLiftedId] = useState<number | null>(null);
+  const [dark, setDark] = useState<boolean>(false);
   const [skipping, setSkipping] = useState<boolean>(false);
-  const canTap = useTapGuard(skipping);
+  const canTap = useTapGuard(`${skipping}-${pinnedId}`);
+  const busy = useRef<boolean>(false);
+  const dealt = useRef<Promise<unknown>>(Promise.resolve());
+  const holds = useRef<Record<number, HTMLDivElement | null>>({});
+  const cards = useRef<Record<number, HeroCardHandle | null>>({});
+  const screen = useScreenSize();
 
   const master = players.find(p => p.role === 'master');
   const insider = players.find(p => p.role === 'insider');
-  // ทุกคนรู้อยู่แล้วว่าใครเป็นผู้คุมเกม จึงไม่มีการ์ด
+  // ทุกคนรู้อยู่แล้วว่าใครเป็นผู้คุมเกม จึงไม่มีไพ่
   const suspects = players.filter(p => p.role !== 'master');
   const insiderShown = openedIds.includes(insider.id);
   const decided = insiderShown || openedIds.includes(pinnedId);
   const picking = wordGuessed && pinnedId === null;
   const pinned = players.find(p => p.id === pinnedId);
   const caught = pinnedId === insider.id;
+  const canChange = pinned && openedIds.length === 0;
+  // เจอคนในแล้ว คนในขึ้นมาอยู่กลางจอแทนคนที่วงเลือก
+  const centreId = insiderShown ? insider.id : pinnedId;
 
-  const [title, line1, line2] =
-    !wordGuessed ? ['แพ้ทั้งวง!', 'หมดเวลาก่อนทายคำลับถูก', insiderShown ? `คนในคือ ${insider.name}` : 'แตะการ์ดเพื่อดูบทบาท'] :
-    picking ? ['ใครคือคนใน?', 'นับสามแล้วชี้พร้อมกัน', 'แตะการ์ดคนที่โดนชี้มากสุด'] :
-    !decided ? ['ใครคือคนใน?', `วงนี้เลือก ${pinned.name}`, 'แตะเปิดการ์ดใครก่อนก็ได้'] :
-    [caught ? 'ชาวเมืองชนะ!' : 'คนในชนะ!', caught ? 'เลือกถูกคน' : 'เลือกผิดคน',
-      insiderShown ? `คนในคือ ${insider.name}` : 'แตะการ์ดหาคนในตัวจริงต่อได้'];
+  const layout = useMemo(() => tableLayout(suspects.length, screen.width, screen.height), [suspects.length, screen.width, screen.height]);
+  const spotsFor = (centre: number | null): Record<number, Spot> => {
+    const index = suspects.findIndex(p => p.id === centre);
+    const spots = layout.spots(index < 0 ? null : index);
+    return Object.fromEntries(suspects.map((p, i) => [p.id, spots[i]]));
+  };
+  const spots = spotsFor(centreId);
+
+  const [title, line] =
+    !wordGuessed ? ['แพ้ทั้งวง!', insiderShown ? `คนในคือ ${insider.name}` : 'หมดเวลาก่อนทายคำลับถูก'] :
+    picking ? ['ใครคือคนใน?', 'นับสามแล้วชี้พร้อมกัน'] :
+    !decided ? [`วงนี้เลือก ${pinned.name}`, 'แตะเปิดไพ่ใครก่อนก็ได้'] :
+    caught ? ['ชาวเมืองชนะ!', `จับ ${insider.name} ได้ถูกคน`] :
+    ['คนในชนะ!', insiderShown ? `${pinned ? `วงชี้ ${pinned.name} แต่` : ''}คนในคือ ${insider.name}` : `${pinned.name} ไม่ใช่คนใน แตะหาตัวจริงต่อได้`];
   const winner = !wordGuessed || !decided ? null : caught ? 'citizens' : 'insider';
-  const citizensLost = !wordGuessed || winner === 'insider';
+  const big = !wordGuessed || decided;
+
+  useMood(!big ? null : winner === 'citizens' ? 'lime' : 'pink');
 
   const round = roundScores(players, winner);
   const total = addScores(scores, round);
@@ -50,113 +77,201 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, scores, roundNo, tot
   const champions = ranking.filter(({ id }) => topScore > 0 && total[id] === topScore).map(({ name }) => name);
   const lastRound = roundNo >= totalRounds;
 
+  // เข้ามาครั้งแรก แจกไพ่ขึ้นมาจากขอบล่าง
+  useEffect(() => {
+    if (openedIds.length > 0 || pinnedId !== null) return;
+    dealt.current = Promise.all(suspects.map((p, i) =>
+      cards.current[p.id].el.animate(
+        [{ transform: 'translateY(70vh) rotate(24deg)' }, { transform: 'none' }],
+        { duration: 520, delay: i * 45, easing: OUT, fill: 'backwards' },
+      ).finished.catch(() => undefined),
+    ));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // เล่นหลายคนหน้าจะยาว ผลออกแล้วจึงเลื่อนกลับขึ้นไปให้เห็นว่าใครชนะ
   useEffect(() => {
     if (decided) window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [decided]);
 
+  const landInCentre = (id: number, count: number) => {
+    jolt();
+    vibrate(40);
+    const [x, y] = centreOf(holds.current[id]);
+    burst(x, y, { colours: GOLD, count });
+  };
+
+  const pick = async (id: number) => {
+    const from = spotTransform(spots[id]);
+    const to = spotsFor(id)[id];
+    flushSync(() => { setPinnedId(id); setLiftedId(id); });
+    await holds.current[id].animate([
+      { transform: from },
+      { transform: spotTransform({ ...to, y: to.y - 40, angle: -8, scale: to.scale * 1.45 }), offset: 0.6 },
+      { transform: spotTransform(to) },
+    ], { duration: 460, easing: 'cubic-bezier(.4,0,.8,1)' }).finished.catch(() => undefined);
+    if (!holds.current[id]) return;
+    landInCentre(id, 30);
+    setLiftedId(null);
+  };
+
+  const open = async (player: Player) => {
+    const { id } = player;
+    const hold = holds.current[id];
+    const card = cards.current[id];
+    const width = Math.min(230, innerWidth * 0.6);
+    // ท่าของไพ่ที่ทำให้มันตั้งตรงกลางจอ ไม่ว่าช่องของมันจะเอียงหรือย่ออยู่เท่าไร
+    const midScreen = ({ angle, scale }: Spot) => {
+      const [x, y] = centreOf(hold);
+      return `rotate(${-angle}deg) translate(${(innerWidth / 2 - x) / scale}px, ${(innerHeight * 0.44 - y) / scale}px) scale(${width / layout.cardWidth / scale})`;
+    };
+
+    flushSync(() => { setLiftedId(id); setDark(true); });
+    await move(card.el, [{ transform: 'none' }, { transform: midScreen(spots[id]) }], { duration: 420 });
+    await cards.current[id]?.shake();
+    await cards.current[id]?.flip(true);
+    if (!holds.current[id]) return;
+    jolt();
+    const [x, y] = centreOf(card.el);
+    if (player.role === 'insider') burst(x, y, { colours: ['#ff2d83', '#fff', '#ffdd33'], count: 80, power: 17, big: true, life: 110 });
+    else burst(x, y, { colours: ['#9be22d', '#fff'], count: 20, power: 9 });
+    await sleep(800);
+    if (!holds.current[id]) return;
+
+    // ผลขึ้น ไพ่อาจได้ช่องใหม่ จึงวัดใหม่แล้วบินจากกลางจอลงช่องนั้น
+    hold.style.transition = 'none';
+    flushSync(() => { setOpenedIds(ids => [...ids, id]); setDark(false); });
+    const landing = spotsFor(player.role === 'insider' ? id : centreId)[id];
+    await move(card.el, [{ transform: midScreen(landing) }, { transform: 'none' }], { duration: 440 });
+    if (!holds.current[id]) return;
+    card.el.style.transform = '';
+    hold.style.transition = '';
+    setLiftedId(null);
+    if (player.role === 'insider') landInCentre(id, 24);
+    if (wordGuessed && !decided && (id === pinnedId || player.role === 'insider')) {
+      burst(innerWidth / 2, innerHeight * 0.18, { colours: PARTY, count: 70, power: 14, life: 120 });
+    }
+  };
+
+  const handleTap = async (player: Player) => {
+    if (busy.current || !canTap() || insiderShown || openedIds.includes(player.id)) return;
+    busy.current = true;
+    // แตะตอนไพ่ยังแจกไม่ครบ รอให้ครบแล้วทำต่อ
+    await dealt.current;
+    try {
+      if (picking) await pick(player.id);
+      else await open(player);
+    } finally {
+      busy.current = false;
+    }
+  };
+
   // ยังไม่รู้ผลแล้วไปต่อ = เสียตานี้ไปเปล่า ๆ จึงถามก่อน
   const handleNext = () => {
-    if (!canTap()) return;
+    if (busy.current || !canTap()) return;
     if (wordGuessed && !decided) setSkipping(true);
     else onPlayAgain(round);
   };
 
-  const handleOpened = useCallback((id: number) => setOpenedIds(ids => [...ids, id]), [setOpenedIds]);
-
   return (
-    <div className="game-container">
-      <Card className="w-full max-w-md md:max-w-2xl">
-        <CardHeader className="text-center">
-          <p className="text-sm text-gray-500">ตาที่ {roundNo} จาก {totalRounds}</p>
-          <CardTitle className={`${decided ? 'text-4xl' : 'text-2xl'} font-bold [overflow-wrap:anywhere] ${citizensLost ? 'text-game-accent' : 'text-game-primary'}`}>
-            {title}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col items-center gap-4">
-          <div className="text-center font-medium">
-            <p>{line1}</p>
-            <p>{line2}</p>
-          </div>
+    <main className="scene">
+      <div className="say" data-big={big || undefined}>
+        <h3 key={title} className="shout [overflow-wrap:anywhere]">{title}</h3>
+        <p className="[overflow-wrap:anywhere]">{line}</p>
+      </div>
 
-          {lastRound && insiderShown && (
-            <div className="champion bg-game-primary text-white rounded-lg p-4 w-full text-center">
-              <p className="text-sm">จบครบ {totalRounds} ตา</p>
-              <p className="text-xl font-bold [overflow-wrap:anywhere]">
-                {champions.length > 0 ? `🏆 ${champions.join(' · ')}` : 'ไม่มีใครได้คะแนน'}
-              </p>
-            </div>
-          )}
+      {lastRound && insiderShown && (
+        <div className="champion">
+          <p>จบครบ {totalRounds} ตา ผู้ชนะรวม</p>
+          <p className="shout text-[26px] leading-snug text-game-ink [overflow-wrap:anywhere] [text-shadow:none]">
+            {champions.length > 0 ? `🏆 ${champions.join(' · ')}` : 'ไม่มีใครได้คะแนน'}
+          </p>
+        </div>
+      )}
 
-          <div className="w-full flex flex-wrap justify-center gap-3">
-            {suspects.map(player => (
-              <SuspectCard
-                // เริ่มการ์ดใหม่เมื่อสลับระหว่างเลือกกับเปิด แตะเบิ้ลตอนเลือกจึงไม่เปิดการ์ด
-                key={`${player.id}-${picking}`}
-                player={player}
-                large={suspects.length <= 4}
-                opened={insiderShown || openedIds.includes(player.id)}
-                pinned={player.id === pinnedId}
-                dimmed={decided}
-                onPick={picking ? setPinnedId : undefined}
-                onOpened={handleOpened}
+      <div className="relative w-full shrink-0" style={{ height: layout.height }}>
+        <div className="table-frame" data-full={centreId !== null || undefined} style={layout.frame}>
+          {centreId === null && <span>{wordGuessed ? <>แตะไพ่<br />คนที่โดนชี้มากสุด</> : <>แตะไพ่<br />เพื่อดูบทบาท</>}</span>}
+        </div>
+        {suspects.map((player, i) => {
+          const { id, name, role } = player;
+          const opened = insiderShown || openedIds.includes(id);
+          return (
+            <div
+              key={id}
+              ref={el => { holds.current[id] = el; }}
+              className="hold"
+              data-pinned={id === pinnedId || undefined}
+              data-centre={id === centreId || undefined}
+              data-dim={(decided && !opened) || undefined}
+              style={{
+                width: layout.cardWidth,
+                marginLeft: -layout.cardWidth / 2,
+                transform: spotTransform(spots[id]),
+                zIndex: id === liftedId ? 60 : id === centreId ? 40 : i,
+              }}
+            >
+              <HeroCard
+                ref={card => { cards.current[id] = card; }}
+                role={role}
+                label={opened ? `${name} ${ROLE_NAMES[role]}` : `${picking ? 'เลือก' : 'เปิดไพ่'} ${name}`}
+                up={opened}
+                flipDelay={i * 60}
+                onTap={() => handleTap(player)}
               />
-            ))}
-          </div>
-
-          {pinned && openedIds.length === 0 && (
-            <Button variant="ghost" size="sm" className="text-gray-500" onClick={() => canTap() && setPinnedId(null)}>
-              เปลี่ยนคน
-            </Button>
-          )}
-
-          <div className="bg-game-neutral w-full rounded-lg p-3 text-center text-sm">
-            <p>คำลับ: <span className="font-bold text-base">{secretWord}</span> ({category})</p>
-            <p>ผู้คุมเกม: <span className="font-bold text-base [overflow-wrap:anywhere]">{master.name}</span></p>
-          </div>
-
-          {/* คะแนนบอกได้ว่าใครเป็นคนใน จึงรอให้การ์ดคนในเปิดก่อน */}
-          {insiderShown && (
-            <div className="w-full">
-              <h4 className="font-medium text-center mb-1">คะแนนรวม</h4>
-              <ul className="divide-y">
-                {ranking.map(({ id, name }) => (
-                  <li key={id} className="score-row flex items-center gap-3 py-1.5">
-                    <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">{name}</span>
-                    <span className="text-sm text-gray-500">{round[id] > 0 && `+${round[id]}`}</span>
-                    <span className="w-8 text-right text-lg font-bold text-game-primary">{total[id]}</span>
-                  </li>
-                ))}
-              </ul>
+              <b className={`name-tag ${id === liftedId && dark ? 'opacity-0' : ''}`}>
+                {name}{insiderShown && round[id] > 0 && <i> +{round[id]}</i>}
+              </b>
             </div>
-          )}
+          );
+        })}
+      </div>
 
-          <Button
-            variant={insiderShown ? "default" : "outline"}
-            size="lg"
-            className="w-full"
-            disabled={lastRound && !insiderShown}
-            onClick={handleNext}
-          >
-            {lastRound ? 'เริ่มชุดใหม่' : 'เล่นตาต่อไป'}
-          </Button>
-          {lastRound && !insiderShown && (
-            <p className="text-center text-sm text-gray-500">เปิดการ์ดคนในก่อน จึงจะประกาศผู้ชนะรวม</p>
-          )}
-        </CardContent>
-      </Card>
+      <p className="mb-2 mt-1 text-[15px] text-game-soft [overflow-wrap:anywhere]">
+        คำลับ <b className="font-semibold text-white">{secretWord}</b> ({category}) · ผู้คุมเกม <b className="font-semibold text-white">{master.name}</b>
+      </p>
+
+      {/* คะแนนบอกได้ว่าใครเป็นคนใน จึงรอให้ไพ่คนในเปิดก่อน */}
+      {insiderShown && (
+        <section className="panel mt-2 w-full text-left">
+          <h4 className="shout text-center text-xl text-game-yellow">คะแนนรวม</h4>
+          <ul className="divide-y divide-white/15">
+            {ranking.map(({ id, name }) => (
+              <li key={id} className="score-row flex items-center gap-3 py-1.5 text-[17px]">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{name}</span>
+                <span className="text-game-lime">{round[id] > 0 && `+${round[id]}`}</span>
+                <span className="shout w-9 text-right text-xl">{total[id]}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="foot">
+        {insiderShown ? (
+          <Button size="lg" className="w-full" onClick={handleNext}>{lastRound ? 'เริ่มชุดใหม่' : 'เล่นตาต่อไป'}</Button>
+        ) : (
+          <div className="flex min-h-11 flex-wrap items-center justify-center gap-x-6">
+            {canChange && <Button variant="link" onClick={() => !busy.current && canTap() && setPinnedId(null)}>เปลี่ยนคน</Button>}
+            {!lastRound && <Button variant="link" onClick={handleNext}>เล่นตาต่อไป</Button>}
+            {lastRound && !canChange && <p className="text-game-soft">เปิดไพ่คนในก่อน จึงจะประกาศผู้ชนะรวม</p>}
+          </div>
+        )}
+      </div>
+
+      <div className="scrim" data-on={dark || undefined} />
 
       <ConfirmDialog
         open={skipping}
         title="ไปตาต่อไปเลยไหม"
         description="ยังไม่รู้ผล ตานี้จะไม่มีใครได้คะแนน"
-        cancelLabel="เปิดการ์ดต่อ"
+        cancelLabel="เปิดไพ่ต่อ"
         confirmLabel="ไปต่อ"
         risky
         onCancel={() => setSkipping(false)}
         onConfirm={() => canTap() && onPlayAgain(round)}
       />
-    </div>
+    </main>
   );
 };
 

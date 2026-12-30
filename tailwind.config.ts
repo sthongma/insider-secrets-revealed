@@ -21,13 +21,14 @@ export default {
 		},
 		extend: {
 			fontFamily: {
-				'prompt': ['Prompt', 'sans-serif'],
+				'kanit': ['Kanit', 'sans-serif'],
 			},
 			colors: {
-				'game-primary': '#1E3A8A', // น้ำเงินเข้ม
-				'game-secondary': '#3B82F6', // ฟ้า
-				'game-accent': '#EF4444', // แดง
-				'game-neutral': '#F3F4F6', // เทาอ่อน
+				'game-ink': '#120a35', // เส้นขอบและเงา
+				'game-yellow': '#ffdd33', // ปุ่มหลักกับคำเด่น
+				'game-violet': '#5b46d6', // ปุ่มรอง
+				'game-lime': '#9be22d', // ได้แต้ม
+				'game-soft': '#dcd7ff', // ข้อความรอง
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',
@@ -110,29 +111,12 @@ export default {
 						opacity: '0'
 					}
 				},
-				'card-shake': {
-					'0%, 100%': { transform: 'rotate(0)' },
-					'25%': { transform: 'rotate(-3deg) scale(1.03)' },
-					'75%': { transform: 'rotate(3deg) scale(1.03)' }
-				},
-				'reveal': {
-					'0%': {
-						transform: 'scale(0.95)',
-						opacity: '0'
-					},
-					'100%': {
-						transform: 'scale(1)',
-						opacity: '1'
-					}
-				}
 			},
 			animation: {
 				'accordion-down': 'accordion-down 0.2s ease-out',
 				'accordion-up': 'accordion-up 0.2s ease-out',
 				'fade-in': 'fade-in 0.3s ease-out',
-				'fade-out': 'fade-out 0.3s ease-out',
-				'card-shake': 'card-shake 0.25s ease-in-out infinite',
-				'reveal': 'reveal 0.5s ease-out'
+				'fade-out': 'fade-out 0.3s ease-out'
 			}
 		}
 	},

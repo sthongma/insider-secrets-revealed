@@ -1,7 +1,7 @@
-
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import HeroCard, { HeroCardHandle } from "@/components/HeroCard";
+import { jolt, move, SLAM } from "@/game/motion";
 import { Player, ROLE_NAMES } from "@/types";
 import { useTapGuard } from "@/hooks/use-tap-guard";
 import { useSavedState } from "@/utils/savedGame";
@@ -9,101 +9,92 @@ import { useSavedState } from "@/utils/savedGame";
 interface RoleRevealProps {
   players: Player[];
   secretWord: string;
-  category: string;
   onAllRolesRevealed: () => void;
 }
 
-const RoleReveal: React.FC<RoleRevealProps> = ({ 
-  players, 
-  secretWord,
-  category,
-  onAllRolesRevealed 
-}) => {
-  const [currentPlayerIndex, setCurrentPlayerIndex] = useSavedState<number>('revealIndex', () => 0);
-  const [isRevealed, setIsRevealed] = useState<boolean>(false);
-  
-  const canTap = useTapGuard(`${currentPlayerIndex}-${isRevealed}`);
+const RoleReveal: React.FC<RoleRevealProps> = ({ players, secretWord, onAllRolesRevealed }) => {
+  const [index, setIndex] = useSavedState<number>('revealIndex', () => 0);
+  // ปิดอยู่ -> เปิดไพ่แล้ว -> เห็นคำลับแล้ว จึงส่งต่อได้
+  const [step, setStep] = useState<'down' | 'up' | 'read'>('down');
+  const card = useRef<HeroCardHandle>(null);
+  const plate = useRef<HTMLDivElement>(null);
+  const busy = useRef<boolean>(false);
+  const landed = useRef<Promise<void>>(Promise.resolve());
+  const canTap = useTapGuard(`${index}-${step}`);
 
-  const currentPlayer = players[currentPlayerIndex];
-  const shouldShowWord = currentPlayer.role === 'master' || currentPlayer.role === 'insider';
-  
-  const handleReveal = () => {
-    if (!canTap()) return;
-    setIsRevealed(true);
+  const player = players[index];
+  const last = index === players.length - 1;
+  const word = player.role === 'citizen' ? 'คุณไม่รู้' : secretWord;
+
+  // ไพ่ของคนถัดไปฟาดลงมา
+  useEffect(() => {
+    landed.current = move(card.current.el, [
+      { transform: 'translateY(-20vh) scale(2.6) rotate(-14deg)', opacity: 0 },
+      { transform: 'none', opacity: 1 },
+    ], { duration: 320, easing: SLAM }).then(jolt);
+  }, [index]);
+
+  const handleReveal = async () => {
+    if (!canTap() || busy.current || step !== 'down') return;
+    busy.current = true;
+    // แตะตอนไพ่ยังลงไม่ถึง ไม่ทิ้งการแตะ รอแล้วพลิกให้เลย
+    await landed.current;
+    setStep('up');
+    await card.current?.flip(true);
+    if (!plate.current) return;
+    // ทุกบทได้ป้ายแบบเดียวกัน ท่าเดียวกัน คนข้าง ๆ จึงดูไม่ออกว่าใครได้คำลับ
+    plate.current.style.visibility = 'visible';
+    await move(plate.current, [{ transform: 'translateX(-110vw) skewX(-30deg)' }, { transform: 'skewX(-8deg)' }], { duration: 480 });
+    busy.current = false;
+    setStep('read');
   };
-  
-  const handleNext = () => {
-    if (!canTap()) return;
-    setIsRevealed(false);
-    
-    if (currentPlayerIndex < players.length - 1) {
-      setCurrentPlayerIndex(prevIndex => prevIndex + 1);
-    } else {
-      onAllRolesRevealed();
-    }
+
+  const handleNext = async () => {
+    if (!canTap() || busy.current) return;
+    busy.current = true;
+    plate.current.style.visibility = '';
+    setStep('up');
+    await card.current?.flip(false, 420);
+    if (!card.current) return;
+    await move(card.current.el, [{ transform: 'none' }, { transform: 'translateX(120vw) rotate(40deg)' }], { duration: 300, easing: 'ease-in' });
+    if (!card.current) return;
+    if (last) return onAllRolesRevealed();
+    setIndex(index + 1);
+    setStep('down');
+    busy.current = false;
   };
 
   return (
-    <div className="game-container">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold text-game-primary">เปิดดูบทบาทของคุณ</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col items-center gap-4">
-          <div className="bg-game-neutral w-full rounded-lg p-4 text-center">
-            <h3 className="font-bold text-xl">{currentPlayer.name}</h3>
-            <p className="text-sm text-gray-500 mt-1">
-              {isRevealed ? "กดปุ่มด้านล่างเพื่อไปต่อ" : "กดปุ่มด้านล่างเพื่อดูข้อมูลของคุณ"}
-            </p>
-          </div>
-          
-          {isRevealed ? (
-            <div className="role-card w-full animate-reveal">
-              <div className="text-xl mb-4 text-center">
-                คุณเป็น <span className="font-bold text-game-primary">
-                  {ROLE_NAMES[currentPlayer.role]}
-                </span>
-              </div>
+    <main className="scene">
+      <p className="mt-[1.4vh] text-game-soft">คนที่ {index + 1} จาก {players.length} · {step === 'down' ? 'ส่งเครื่องให้' : 'ไพ่ของ'}</p>
+      <h3 className="shout player-name w-full leading-tight [overflow-wrap:anywhere]" data-long={player.name.length > 12 || undefined}>{player.name}</h3>
 
-              {shouldShowWord && (
-                <div className="mt-4 p-4 bg-blue-50 rounded-lg text-center">
-                  <div className="text-sm text-gray-500 mb-2">คำลับของเกมคือ</div>
-                  <div className="text-2xl font-bold text-game-primary">{secretWord}</div>
-                </div>
-              )}
-              
-              <Button 
-                variant="default" 
-                size="lg" 
-                className="game-btn-primary w-full mt-6" 
-                onClick={handleNext}
-              >
-                {currentPlayerIndex < players.length - 1 ? 'ต่อไป' : 'เริ่มเกม'}
-              </Button>
-            </div>
-          ) : (
-            <Button 
-              variant="outline" 
-              size="lg" 
-              className="game-btn-outline w-full mt-4" 
-              onClick={handleReveal}
-            >
-              เปิดดูข้อมูล
-            </Button>
-          )}
-          
-          <div className="w-full mt-4 bg-gray-200 rounded-full h-2">
-            <div 
-              className="bg-game-primary h-2 rounded-full transition-all duration-300" 
-              style={{ width: `${((currentPlayerIndex + 1) / players.length) * 100}%` }}
-            />
-          </div>
-          <p className="text-sm text-gray-500">
-            ผู้เล่น {currentPlayerIndex + 1} จาก {players.length}
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+      <div className="deal">
+        <HeroCard
+          key={player.id}
+          ref={card}
+          role={player.role}
+          label={step === 'down' ? `ดูไพ่ของ ${player.name}` : `${player.name} ${ROLE_NAMES[player.role]}`}
+          up={false}
+          tilting
+          onTap={handleReveal}
+        />
+      </div>
+
+      <div className="mb-auto grid w-full justify-items-center [&>*]:[grid-area:1/1]">
+        <p className={`pt-6 text-lg ${step === 'down' ? '' : 'invisible'}`}>แตะไพ่ ดูคนเดียว</p>
+        <div ref={plate} className="plate">
+          <small>คำลับ</small>
+          <b data-long={word.length > 13 || undefined}>{word}</b>
+        </div>
+      </div>
+
+      <div className="min-h-16 w-full pt-2">
+        {step === 'read' && (
+          <Button size="lg" className="w-full" onClick={handleNext}>{last ? 'คว่ำไพ่ เริ่มเกม' : 'คว่ำไพ่ ส่งต่อ'}</Button>
+        )}
+      </div>
+    </main>
   );
 };
 

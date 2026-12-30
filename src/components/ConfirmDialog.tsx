@@ -34,20 +34,20 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onConfirm
 }) => (
   <AlertDialog open={open}>
-    <AlertDialogContent className="font-prompt max-w-[90vw] sm:max-w-md rounded-lg" onEscapeKeyDown={onCancel}>
+    <AlertDialogContent onEscapeKeyDown={onCancel}>
       <AlertDialogHeader>
         <AlertDialogTitle>{title}</AlertDialogTitle>
         <AlertDialogDescription>{description}</AlertDialogDescription>
       </AlertDialogHeader>
-      <AlertDialogFooter className="gap-2">
+      <AlertDialogFooter className="gap-3">
         <AlertDialogCancel
-          className={risky ? `${buttonVariants()} border-primary hover:text-primary-foreground` : undefined}
+          className={risky ? `${buttonVariants()} bg-primary text-primary-foreground` : undefined}
           onClick={onCancel}
         >
           {cancelLabel}
         </AlertDialogCancel>
         <AlertDialogAction
-          className={risky ? `${buttonVariants({ variant: "outline" })} text-foreground` : undefined}
+          className={risky ? `${buttonVariants({ variant: "outline" })} bg-game-violet text-white` : undefined}
           onClick={onConfirm}
         >
           {confirmLabel}

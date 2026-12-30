@@ -9,6 +9,7 @@ import { markWordUsed } from '@/data/words';
 import { clearRound, useSavedState } from '@/utils/savedGame';
 import { Button } from '@/components/ui/button';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import { HeroDefs } from '@/components/HeroCard';
 import { addScores, DEFAULT_ROUNDS, initializeGame, MAX_PLAYERS } from '@/utils/gameLogic';
 
 const Index = () => {
@@ -21,6 +22,7 @@ const Index = () => {
   const [roundsDone, setRoundsDone] = useSavedState<number>('roundsDone', () => 0);
   const [leaving, setLeaving] = useState<boolean>(false);
   const inRound = gamePhase === 'role-reveal' || gamePhase === 'game-play';
+  const showRound = inRound || gamePhase === 'result';
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -102,7 +104,6 @@ const Index = () => {
           <RoleReveal 
             players={gameState.players} 
             secretWord={gameState.secretWord}
-            category={gameState.category}
             onAllRolesRevealed={handleAllRolesRevealed} 
           />
         );
@@ -111,7 +112,6 @@ const Index = () => {
         return (
           <GameTimer 
             masterName={gameState.players.find(p => p.role === 'master')?.name ?? ''}
-            category={gameState.category}
             onTimeUp={handleTimeUp} 
             onWordGuessed={handleWordGuessed} 
           />
@@ -134,13 +134,12 @@ const Index = () => {
   };
 
   return (
-    <div className="font-prompt min-h-screen bg-game-neutral flex flex-col">
-      {inRound && (
-        <div className="flex items-center justify-between px-4 pt-2">
-          <span className="text-sm text-gray-500">ตาที่ {roundsDone + 1} จาก {totalRounds}</span>
-          <Button variant="ghost" size="sm" className="text-gray-500" onClick={() => setLeaving(true)}>
-            ออกจากเกมนี้
-          </Button>
+    <div className="stage">
+      <HeroDefs />
+      {showRound && (
+        <div className="topbar">
+          <span>ตาที่ {roundsDone + 1} จาก {totalRounds}</span>
+          {inRound && <Button variant="link" size="sm" className="-mr-3 text-[15px] no-underline" onClick={() => setLeaving(true)}>ออกจากเกมนี้</Button>}
         </div>
       )}
       {renderGamePhase()}
