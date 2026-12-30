@@ -48,6 +48,15 @@ const GameStart: React.FC<GameStartProps> = ({ onStartGame }) => {
     return () => { left = true; };
   }, []);
 
+  // มือถือเก็บเกมไว้เปิดตอนไม่มีเน็ต (vite.config.ts) พอเกมตัวใหม่มาถึงให้เปลี่ยนเฉพาะที่หน้าแรก ไม่รีเฟรชกลางเกม
+  useEffect(() => {
+    const worker = navigator.serviceWorker;
+    if (!worker?.controller) return;
+    const reload = () => location.reload();
+    worker.addEventListener('controllerchange', reload);
+    return () => worker.removeEventListener('controllerchange', reload);
+  }, []);
+
   return (
     <main className="scene justify-between">
       <div>
