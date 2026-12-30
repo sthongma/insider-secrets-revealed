@@ -28,12 +28,12 @@ export const tableLayout = (count: number, screenWidth: number, screenHeight: nu
   const cardWidth = rows === 2 ? (small ? 56 : 62) : count <= 4 ? 92 : 86;
   const cardHeight = cardWidth * RATIO;
   const centreWidth = Math.round(
-    small ? Math.min(width * 0.4, screenHeight * (rows === 2 ? 0.145 : 0.2)) : Math.min(width * 0.46, screenHeight * (rows === 2 ? 0.2 : 0.23), 178),
+    small ? Math.min(width * 0.4, screenHeight * (rows === 2 ? 0.13 : 0.18)) : Math.min(width * 0.46, screenHeight * (rows === 2 ? 0.15 : 0.23), 178),
   );
   const scale = centreWidth / cardWidth;
   const centreHeight = centreWidth * RATIO;
   const frameHeight = centreHeight + NAME_TAG * scale + 14;
-  const handTop = HAT + frameHeight + (small ? 10 : 26);
+  const handTop = HAT + frameHeight + (small ? 6 : 26);
   const rowHeight = cardHeight + NAME_TAG + 6;
 
   const spots = (centreIndex: number | null): Spot[] => {
@@ -54,7 +54,7 @@ export const tableLayout = (count: number, screenWidth: number, screenHeight: nu
 
   return {
     cardWidth,
-    height: handTop + rows * rowHeight + 14,
+    height: handTop + rows * rowHeight + (small ? 6 : 14),
     frame: { width: centreWidth + 16, height: frameHeight, top: HAT - 8 },
     spots,
   };

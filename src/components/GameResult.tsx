@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import HeroCard, { HeroCardHandle } from "@/components/HeroCard";
 import { burst, centreOf, jolt, move, sleep, useMood, vibrate } from "@/game/motion";
@@ -32,7 +33,8 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, scores, roundNo, tot
   const [liftedId, setLiftedId] = useState<number | null>(null);
   const [dark, setDark] = useState<boolean>(false);
   const [skipping, setSkipping] = useState<boolean>(false);
-  const canTap = useTapGuard(`${skipping}-${pinnedId}`);
+  const [showScores, setShowScores] = useState<boolean>(false);
+  const canTap = useTapGuard(`${skipping}-${showScores}-${pinnedId}`);
   const busy = useRef<boolean>(false);
   const dealt = useRef<Promise<unknown>>(Promise.resolve());
   const holds = useRef<Record<number, HTMLDivElement | null>>({});
@@ -77,6 +79,7 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, scores, roundNo, tot
   const topScore = total[ranking[0].id];
   const champions = ranking.filter(({ id }) => topScore > 0 && total[id] === topScore).map(({ name }) => name);
   const lastRound = roundNo >= totalRounds;
+  const nextLabel = lastRound ? 'เริ่มชุดใหม่' : 'เล่นตาต่อไป';
 
   // เข้ามาครั้งแรก แจกไพ่ขึ้นมาจากขอบล่าง
   useEffect(() => {
@@ -190,7 +193,7 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, scores, roundNo, tot
       {lastRound && insiderShown && (
         <p className="champion">
           จบครบ {totalRounds} ตา ผู้ชนะรวม{' '}
-          <b className="shout text-2xl text-game-yellow">{champions.length > 0 ? `🏆 ${champions.join(' · ')}` : 'ไม่มีใครได้คะแนน'}</b>
+          <b className="shout text-2xl text-game-yellow">{champions.length > 0 ? <>🏆 {champions.map((name, i) => <React.Fragment key={name}>{i > 0 && ' · '}<span className="inline-block max-w-full">{name}</span></React.Fragment>)}</> : 'ไม่มีใครได้คะแนน'}</b>
         </p>
       )}
 
@@ -230,29 +233,17 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, scores, roundNo, tot
         })}
       </div>
 
-      <p className="mb-2 mt-1 text-game-soft [overflow-wrap:anywhere]">
+      <p className="mb-1 mt-1 text-game-soft [overflow-wrap:anywhere]">
         คำลับ <b className="font-semibold text-white">{secretWord}</b> ({category}) · ผู้คุมเกม <b className="font-semibold text-white">{master.name}</b>
       </p>
 
-      {/* คะแนนบอกได้ว่าใครเป็นคนใน จึงรอให้ไพ่คนในเปิดก่อน */}
-      {insiderShown && (
-        <section className="panel mt-2 w-full text-left">
-          <h4 className="shout text-center text-xl text-game-yellow">คะแนนรวม</h4>
-          <ul className="divide-y divide-white/15">
-            {ranking.map(({ id, name }) => (
-              <li key={id} className="score-row flex items-center gap-3 py-1.5 text-[17px]">
-                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{name}</span>
-                <span className="text-game-lime">{round[id] > 0 && `+${round[id]}`}</span>
-                <span className="shout w-9 text-right text-xl">{total[id]}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
       <div className="foot">
+        {/* คะแนนบอกได้ว่าใครเป็นคนใน จึงรอให้ไพ่คนในเปิดก่อน */}
         {insiderShown ? (
-          <Button size="lg" className="w-full" onClick={handleNext}>{lastRound ? 'เริ่มชุดใหม่' : 'เล่นตาต่อไป'}</Button>
+          <div className="flex gap-2">
+            <Button variant="outline" size="lg" className="w-36" onClick={() => setShowScores(true)}>คะแนน</Button>
+            <Button size="lg" className="flex-1" onClick={handleNext}>{nextLabel}</Button>
+          </div>
         ) : (
           <div className="flex min-h-11 flex-wrap items-center justify-center gap-x-6">
             {canChange && <Button variant="link" onClick={() => !busy.current && canTap() && setPinnedId(null)}>เปลี่ยนคน</Button>}
@@ -261,6 +252,24 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, scores, roundNo, tot
           </div>
         )}
       </div>
+
+      <Dialog open={showScores} onOpenChange={setShowScores}>
+        <DialogContent className="max-h-[88dvh] grid-rows-[auto_minmax(0,1fr)_auto]">
+          <DialogTitle>คะแนนรวม</DialogTitle>
+          <DialogDescription className="sr-only">คะแนนของทุกคน มากไปน้อย</DialogDescription>
+          {/* วงใหญ่แบ่งสองคอลัมน์ เห็นครบทุกคนโดยไม่ต้องเลื่อน */}
+          <ul className={`overflow-y-auto ${players.length > 8 ? 'columns-2 gap-6' : ''}`}>
+            {ranking.map(({ id, name }) => (
+              <li key={id} className="score-row flex break-inside-avoid items-center gap-3 border-b border-white/15 py-1.5 last:border-0 text-[17px]">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{name}</span>
+                <span className="text-game-lime">{round[id] > 0 && `+${round[id]}`}</span>
+                <span className="shout w-9 text-right text-xl">{total[id]}</span>
+              </li>
+            ))}
+          </ul>
+          <Button size="lg" className="w-full" onClick={handleNext}>{nextLabel}</Button>
+        </DialogContent>
+      </Dialog>
 
       <div className="scrim" data-on={dark || undefined} />
       {dark && <p className="lifted-name shout">{players.find(p => p.id === liftedId)?.name}</p>}

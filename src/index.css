@@ -436,7 +436,8 @@
   .player-name { font-size: 42px; }
   .deal { width: min(60vw, 30dvh); }
   .plate { margin-top: 14px; }
-  .say { min-height: 80px; }
+  .say { min-height: 76px; }
+  .foot { padding-top: 8px; padding-bottom: 6px; }
   .say h3 { font-size: 32px; }
   .say[data-big] h3 { font-size: min(13vw, 46px); }
 }
