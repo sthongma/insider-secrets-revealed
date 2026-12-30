@@ -12,13 +12,13 @@ export interface HeroCardHandle {
 
 interface HeroCardProps {
   role: PlayerRole;
-  label: string;
+  /** ไม่ใส่ = ไพ่ประดับ แตะไม่ได้ */
+  label?: string;
   up: boolean;
   /** รอก่อนพลิกเมื่อ up เปลี่ยน ใช้ให้หลายใบพลิกไล่กัน */
   flipDelay?: number;
   /** เอียงตามนิ้ว */
   tilting?: boolean;
-  decorative?: boolean;
   onTap?: () => void;
 }
 
@@ -33,7 +33,7 @@ export const HeroDefs = () => (
   </svg>
 );
 
-const HeroCard = forwardRef<HeroCardHandle, HeroCardProps>(({ role, label, up, flipDelay = 0, tilting = false, decorative = false, onTap }, ref) => {
+const HeroCard = forwardRef<HeroCardHandle, HeroCardProps>(({ role, label, up, flipDelay = 0, tilting = false, onTap }, ref) => {
   const [shown, setShown] = useState<boolean>(up);
   const shownNow = useRef<boolean>(up);
   const button = useRef<HTMLButtonElement>(null);
@@ -80,8 +80,8 @@ const HeroCard = forwardRef<HeroCardHandle, HeroCardProps>(({ role, label, up, f
       type="button"
       className="hero-card"
       aria-label={label}
-      aria-hidden={decorative || undefined}
-      tabIndex={decorative ? -1 : undefined}
+      aria-hidden={!label || undefined}
+      tabIndex={label ? undefined : -1}
       onClick={onTap}
       onPointerMove={tilting ? handleLean : undefined}
       onPointerLeave={tilting ? e => lean(e.currentTarget, 0, 0) : undefined}

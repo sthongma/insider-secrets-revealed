@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { Button } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import HeroCard, { HeroCardHandle } from "@/components/HeroCard";
-import { burst, centreOf, jolt, move, OUT, sleep, useMood, vibrate } from "@/game/motion";
+import { burst, centreOf, jolt, move, sleep, useMood, vibrate } from "@/game/motion";
 import { Spot, spotTransform, tableLayout } from "@/game/tableLayout";
 import { GameState, Player, ROLE_NAMES, Scores } from "@/types";
 import { addScores, roundScores } from "@/utils/gameLogic";
@@ -81,10 +81,7 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, scores, roundNo, tot
   useEffect(() => {
     if (openedIds.length > 0 || pinnedId !== null) return;
     dealt.current = Promise.all(suspects.map((p, i) =>
-      cards.current[p.id].el.animate(
-        [{ transform: 'translateY(70vh) rotate(24deg)' }, { transform: 'none' }],
-        { duration: 520, delay: i * 45, easing: OUT, fill: 'backwards' },
-      ).finished.catch(() => undefined),
+      move(cards.current[p.id].el, [{ transform: 'translateY(70vh) rotate(24deg)' }, { transform: 'none' }], { duration: 520, delay: i * 45 }),
     ));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -105,11 +102,11 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, scores, roundNo, tot
     const from = spotTransform(spots[id]);
     const to = spotsFor(id)[id];
     flushSync(() => { setPinnedId(id); setLiftedId(id); });
-    await holds.current[id].animate([
+    await move(holds.current[id], [
       { transform: from },
       { transform: spotTransform({ ...to, y: to.y - 40, angle: -8, scale: to.scale * 1.45 }), offset: 0.6 },
       { transform: spotTransform(to) },
-    ], { duration: 460, easing: 'cubic-bezier(.4,0,.8,1)' }).finished.catch(() => undefined);
+    ], { duration: 460, easing: 'cubic-bezier(.4,0,.8,1)' });
     if (!holds.current[id]) return;
     landInCentre(id, 30);
     setLiftedId(null);
@@ -181,12 +178,10 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, scores, roundNo, tot
       </div>
 
       {lastRound && insiderShown && (
-        <div className="champion">
-          <p>จบครบ {totalRounds} ตา ผู้ชนะรวม</p>
-          <p className="shout text-[26px] leading-snug text-game-ink [overflow-wrap:anywhere] [text-shadow:none]">
-            {champions.length > 0 ? `🏆 ${champions.join(' · ')}` : 'ไม่มีใครได้คะแนน'}
-          </p>
-        </div>
+        <p className="champion">
+          จบครบ {totalRounds} ตา ผู้ชนะรวม{' '}
+          <b className="shout text-2xl text-game-yellow">{champions.length > 0 ? `🏆 ${champions.join(' · ')}` : 'ไม่มีใครได้คะแนน'}</b>
+        </p>
       )}
 
       <div className="relative w-full shrink-0" style={{ height: layout.height }}>
@@ -219,15 +214,14 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, scores, roundNo, tot
                 flipDelay={i * 60}
                 onTap={() => handleTap(player)}
               />
-              <b className={`name-tag ${id === liftedId && dark ? 'opacity-0' : ''}`}>
-                {name}{insiderShown && round[id] > 0 && <i> +{round[id]}</i>}
-              </b>
+              <b className={`name-tag ${id === liftedId && dark ? 'opacity-0' : ''}`}>{name}</b>
+              {insiderShown && round[id] > 0 && <b className="points">+{round[id]}</b>}
             </div>
           );
         })}
       </div>
 
-      <p className="mb-2 mt-1 text-[15px] text-game-soft [overflow-wrap:anywhere]">
+      <p className="mb-2 mt-1 text-game-soft [overflow-wrap:anywhere]">
         คำลับ <b className="font-semibold text-white">{secretWord}</b> ({category}) · ผู้คุมเกม <b className="font-semibold text-white">{master.name}</b>
       </p>
 
@@ -260,6 +254,7 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, scores, roundNo, tot
       </div>
 
       <div className="scrim" data-on={dark || undefined} />
+      {dark && <p className="lifted-name shout">{players.find(p => p.id === liftedId)?.name}</p>}
 
       <ConfirmDialog
         open={skipping}

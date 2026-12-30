@@ -72,7 +72,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
     <main className="scene">
       <h2 className="shout mb-3 mt-3 text-[34px]">ตั้งค่าผู้เล่น</h2>
 
-      <div className="panel mb-3 w-full space-y-6 text-left">
+      <div className="panel mb-3 w-full space-y-3 text-left">
         <div>
           <h3 className="text-xl font-semibold">จำนวนผู้เล่น: {playerCount}</h3>
           <Slider
@@ -81,7 +81,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
             max={MAX_PLAYERS}
             step={1}
             onValueChange={handlePlayerCountChange}
-            className="mt-3 h-11"
+            className="h-11"
           />
         </div>
 
@@ -99,7 +99,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
               max={MAX_ROUNDS}
               step={1}
               onValueChange={(value) => onTotalRoundsChange(value[0])}
-              className="mt-3 h-11"
+              className="h-11"
             />
           </div>
         )}

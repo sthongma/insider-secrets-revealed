@@ -9,7 +9,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { buttonVariants } from "@/components/ui/button";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -41,13 +40,13 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       </AlertDialogHeader>
       <AlertDialogFooter className="gap-3">
         <AlertDialogCancel
-          className={risky ? `${buttonVariants()} bg-primary text-primary-foreground` : undefined}
+          className={risky ? "bg-primary text-primary-foreground" : undefined}
           onClick={onCancel}
         >
           {cancelLabel}
         </AlertDialogCancel>
         <AlertDialogAction
-          className={risky ? `${buttonVariants({ variant: "outline" })} bg-game-violet text-white` : undefined}
+          className={risky ? "bg-game-violet text-white" : undefined}
           onClick={onConfirm}
         >
           {confirmLabel}

@@ -3,7 +3,6 @@ import { useEffect } from 'react';
 // การเคลื่อนไหวทั้งเกมอยู่ที่นี่ คนที่ตั้งเครื่องให้ลดการเคลื่อนไหวจะเห็นผลทันทีโดยไม่มีท่า
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export const OUT = 'cubic-bezier(.16,1,.3,1)';
 export const SLAM = 'cubic-bezier(.5,0,1,.6)';
 
 export const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, calm ? Math.min(ms, 50) : ms));
@@ -11,7 +10,7 @@ export const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(res
 /** เล่นท่าแล้วค้างที่ท่าสุดท้าย */
 export const move = async (el: Element, frames: Keyframe[], options: KeyframeAnimationOptions = {}) => {
   const animation = el.animate(frames, {
-    duration: 500, easing: OUT, fill: 'both', ...options, ...(calm ? { duration: 1, delay: 0 } : {}),
+    duration: 500, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'both', ...options, ...(calm ? { duration: 1, delay: 0 } : {}),
   });
   try {
     await animation.finished;
@@ -87,6 +86,7 @@ const draw = () => {
   }
   running = shards.length > 0;
   if (running) requestAnimationFrame(draw);
+  else canvas.width = 0; // คืนหน่วยความจำของผืนเต็มจอ burst ครั้งหน้าตั้งขนาดใหม่เอง
 };
 
 /** เศษกระดาษแตกออกจากจุดหนึ่ง วาดบน canvas ผืนเดียว และหยุดเองเมื่อไม่มีอะไรลอยอยู่ */

@@ -5,7 +5,8 @@ import { PlayerRole, ROLE_NAMES } from '@/types';
 const O='#120a35',st=`stroke="${O}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"`,th=`stroke="${O}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"`;
 const SK='#f3b98a';
 const rays=(b: string)=>Array.from({length:14},(_,i)=>{const t=i*Math.PI/7,p=(r: number)=>(k: number)=>`${150+Math.cos(t+k)*r} ${215+Math.sin(t+k)*r}`;return`<path d="M150 215L${p(420)(0)}L${p(420)(.224)}Z" style="fill:${b}"/>`;}).join('');
-const dots=(c: string)=>`<g style="fill:${c}" opacity=".5">${Array.from({length:9},(_,r)=>Array.from({length:15},(_,k)=>`<circle cx="${8+k*21+(r%2)*10}" cy="${418-r*17}" r="${6.6-r*.7}"/>`).join('')).join('')}</g>`;
+// จุดทั้งผืนเป็น path เดียว เพราะไพ่ 14 ใบพลิกไล่กัน จุดละชิ้นจะหนักมือถือ
+const dots=(c: string)=>`<path style="fill:${c}" opacity=".5" d="${Array.from({length:9},(_,r)=>Array.from({length:15},(_,k)=>{const s=+(6.6-r*.7).toFixed(1);return`M${8+k*21+(r%2)*10-s} ${418-r*17}a${s} ${s} 0 1 0 ${2*s} 0a${s} ${s} 0 1 0 ${-2*s} 0`;}).join('')).join('')}"/>`;
 const insider=`
 <path d="M150 -22C62 -20 34 84 40 178C16 206 -2 288 -4 400H304C302 288 284 206 260 178C266 84 238 -20 150 -22Z" fill="#3b1d8f" ${st}/>
 <path d="M150 -22C62 -20 34 84 40 178C30 190 22 208 15 230C60 210 62 150 66 110C72 50 100 0 150 -22Z" fill="#5b34c9"/>

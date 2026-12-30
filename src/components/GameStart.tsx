@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import HeroCard, { HeroCardHandle } from "@/components/HeroCard";
 import { burst, centreOf, jolt, move, SLAM, sleep } from "@/game/motion";
-import { PlayerRole, ROLE_NAMES } from "@/types";
+import { PlayerRole } from "@/types";
 
 interface GameStartProps {
   onStartGame: () => void;
@@ -59,7 +59,7 @@ const GameStart: React.FC<GameStartProps> = ({ onStartGame }) => {
 
       <div className="trio">
         {TRIO.map(({ role, at }, i) => (
-          <HeroCard key={role} ref={card => { cards.current[i] = card; }} role={role} label={ROLE_NAMES[role]} up tilting decorative />
+          <HeroCard key={role} ref={card => { cards.current[i] = card; }} role={role} up tilting />
         ))}
       </div>
 

@@ -8,7 +8,7 @@ export interface Spot {
   scale: number;
 }
 
-export interface TableLayout {
+interface TableLayout {
   cardWidth: number;
   height: number;
   /** กรอบกลางจอ */
@@ -21,13 +21,14 @@ const NAME_TAG = 24;
 const HAT = 18; // หมวกกับฮู้ดโผล่พ้นกรอบไพ่
 
 export const tableLayout = (count: number, screenWidth: number, screenHeight: number): TableLayout => {
+  // ตรงกับ .stage (440px) · .scene (px-4) · จอเตี้ย (max-height: 700px) ใน index.css
   const width = Math.min(screenWidth, 440) - 32;
-  const small = screenHeight < 700;
+  const small = screenHeight <= 700;
   const rows = count > 8 ? 2 : 1;
-  const cardWidth = rows === 2 ? 62 : count <= 4 ? 92 : 86;
+  const cardWidth = rows === 2 ? (small ? 56 : 62) : count <= 4 ? 92 : 86;
   const cardHeight = cardWidth * RATIO;
   const centreWidth = Math.round(
-    small ? Math.min(width * 0.4, screenHeight * (rows === 2 ? 0.155 : 0.2)) : Math.min(width * 0.46, screenHeight * (rows === 2 ? 0.2 : 0.23), 178),
+    small ? Math.min(width * 0.4, screenHeight * (rows === 2 ? 0.145 : 0.2)) : Math.min(width * 0.46, screenHeight * (rows === 2 ? 0.2 : 0.23), 178),
   );
   const scale = centreWidth / cardWidth;
   const centreHeight = centreWidth * RATIO;

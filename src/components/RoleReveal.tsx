@@ -66,7 +66,7 @@ const RoleReveal: React.FC<RoleRevealProps> = ({ players, secretWord, onAllRoles
 
   return (
     <main className="scene">
-      <p className="mt-[1.4vh] text-game-soft">คนที่ {index + 1} จาก {players.length} · {step === 'down' ? 'ส่งเครื่องให้' : 'ไพ่ของ'}</p>
+      <p className="mt-[1.4vh] text-[17px] text-game-soft">คนที่ {index + 1} จาก {players.length} · {step === 'down' ? 'ส่งเครื่องให้' : 'ไพ่ของ'}</p>
       <h3 className="shout player-name w-full leading-tight [overflow-wrap:anywhere]" data-long={player.name.length > 12 || undefined}>{player.name}</h3>
 
       <div className="deal">
@@ -82,7 +82,7 @@ const RoleReveal: React.FC<RoleRevealProps> = ({ players, secretWord, onAllRoles
       </div>
 
       <div className="mb-auto grid w-full justify-items-center [&>*]:[grid-area:1/1]">
-        <p className={`pt-6 text-lg ${step === 'down' ? '' : 'invisible'}`}>แตะไพ่ ดูคนเดียว</p>
+        <p className={`pt-6 text-xl ${step === 'down' ? '' : 'invisible'}`}>แตะไพ่ ดูคนเดียว</p>
         <div ref={plate} className="plate">
           <small>คำลับ</small>
           <b data-long={word.length > 13 || undefined}>{word}</b>
