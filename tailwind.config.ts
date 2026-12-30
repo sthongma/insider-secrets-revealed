@@ -110,6 +110,11 @@ export default {
 						opacity: '0'
 					}
 				},
+				'card-shake': {
+					'0%, 100%': { transform: 'rotate(0)' },
+					'25%': { transform: 'rotate(-3deg) scale(1.03)' },
+					'75%': { transform: 'rotate(3deg) scale(1.03)' }
+				},
 				'reveal': {
 					'0%': {
 						transform: 'scale(0.95)',
@@ -126,6 +131,7 @@ export default {
 				'accordion-up': 'accordion-up 0.2s ease-out',
 				'fade-in': 'fade-in 0.3s ease-out',
 				'fade-out': 'fade-out 0.3s ease-out',
+				'card-shake': 'card-shake 0.25s ease-in-out infinite',
 				'reveal': 'reveal 0.5s ease-out'
 			}
 		}
