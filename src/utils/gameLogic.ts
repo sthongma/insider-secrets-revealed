@@ -39,7 +39,7 @@ export const playerLabel = (name: string | undefined, index: number): string =>
   name?.trim() || `ผู้เล่น ${index + 1}`;
 
 // ชื่อซ้ำกันแยกไม่ออกตอนจับคนใน จึงเติมเลขให้ เช่น "บอย (2)"
-export const uniqueNames = (playerCount: number, playerNames: string[]): string[] => {
+const uniqueNames = (playerCount: number, playerNames: string[]): string[] => {
   const names: string[] = [];
   for (let i = 0; i < playerCount; i++) {
     const base = playerLabel(playerNames[i], i);
@@ -81,10 +81,10 @@ export const initializeGame = (
 
 // คนในสู้คนเดียวจึงได้ 2 · ชาวเมืองชนะได้คนละ 1 รวมผู้คุมเกม · ไม่มีผลแพ้ชนะ ไม่มีคะแนน
 export const roundScores = (players: Player[], winner: 'citizens' | 'insider' | null): Scores =>
-  Object.fromEntries(players.map(({ name, role }) => {
+  Object.fromEntries(players.map(({ id, role }) => {
     const won = winner === (role === 'insider' ? 'insider' : 'citizens');
-    return [name, !won ? 0 : role === 'insider' ? 2 : 1];
+    return [id, !won ? 0 : role === 'insider' ? 2 : 1];
   }));
 
 export const addScores = (total: Scores, round: Scores): Scores =>
-  Object.entries(round).reduce((sum, [name, points]) => ({ ...sum, [name]: (sum[name] ?? 0) + points }), total);
+  Object.entries(round).reduce((sum, [id, points]) => ({ ...sum, [id]: (sum[id] ?? 0) + points }), total);

@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/select";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { Scores } from "@/types";
-import { MAX_PLAYERS, MAX_ROUNDS, playerLabel, uniqueNames } from "@/utils/gameLogic";
+import { MAX_PLAYERS, MAX_ROUNDS, playerLabel } from "@/utils/gameLogic";
 import { useTapGuard } from "@/hooks/use-tap-guard";
 
 interface PlayerSetupProps {
@@ -48,7 +48,6 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
   const [clearing, setClearing] = useState<boolean>(false);
   const canTap = useTapGuard("setup");
   const midMatch = roundsDone > 0;
-  const names = uniqueNames(playerCount, playerNames);
 
   const handlePlayerCountChange = (value: number[]) => {
     onPlayerCountChange(value[0]);
@@ -127,7 +126,7 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
                   className="flex-1"
                 />
                 {midMatch && (
-                  <span className="player-score w-8 text-right text-lg font-bold text-game-primary">{scores[names[index]] ?? 0}</span>
+                  <span className="player-score w-8 text-right text-lg font-bold text-game-primary">{scores[index] ?? 0}</span>
                 )}
               </div>
             ))}

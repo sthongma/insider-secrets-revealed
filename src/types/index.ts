@@ -12,8 +12,8 @@ export interface Player {
   role: PlayerRole;
 }
 
-// คะแนนรวมของแต่ละชื่อ
-export type Scores = Record<string, number>;
+// คะแนนตามที่นั่ง (Player.id) ไม่ใช่ตามชื่อ เพราะแก้ชื่อกลางทางแล้วคะแนนต้องอยู่
+export type Scores = Record<number, number>;
 
 export type GamePhase = 
   | 'start' 
