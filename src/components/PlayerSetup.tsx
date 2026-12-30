@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { RotateCcw, Star } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
@@ -88,7 +89,11 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
         {midMatch ? (
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-semibold">ตาที่ {roundsDone + 1} จาก {totalRounds}</h3>
-            <Button variant="link" size="sm" onClick={() => setClearing(true)}>เริ่มนับใหม่</Button>
+            <Button variant="link" size="sm" className="px-0 no-underline" onClick={() => setClearing(true)}>
+              <span className="flex items-center gap-1.5 rounded-full border-2 border-input px-3 py-0.5 text-[15px] text-game-soft">
+                <RotateCcw className="!size-3.5" />เริ่มนับใหม่
+              </span>
+            </Button>
           </div>
         ) : (
           <div>
@@ -105,18 +110,21 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
         )}
 
         <div className="space-y-2.5">
-          {midMatch && <p className="-mb-1 text-right text-game-soft">คะแนน</p>}
           {Array.from({ length: playerCount }).map((_, index) => (
-            <div key={index} className="flex items-center gap-2">
+            <div key={index} className="relative flex items-center gap-2">
               <span className="shout w-7 shrink-0 text-center text-xl text-game-yellow">{index + 1}</span>
               <Input
                 placeholder={`ชื่อผู้เล่น ${index + 1}`}
                 value={playerNames[index]}
                 onChange={(e) => handleNameChange(index, e.target.value)}
-                className="flex-1"
+                className={midMatch ? "flex-1 pr-20" : "flex-1"}
               />
               {midMatch && (
-                <span className="player-score shout w-9 text-right text-2xl">{scores[index] ?? 0}</span>
+                <span className={`pointer-events-none absolute right-3 flex items-center ${scores[index] ? '' : 'opacity-50'}`}>
+                  <Star className="size-3.5 fill-current text-game-yellow" />
+                  <span className="sr-only">คะแนน</span>
+                  <span className="player-score shout w-9 text-right text-2xl">{scores[index] ?? 0}</span>
+                </span>
               )}
             </div>
           ))}
