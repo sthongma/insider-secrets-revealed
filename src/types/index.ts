@@ -12,6 +12,9 @@ export interface Player {
   role: PlayerRole;
 }
 
+// คะแนนรวมของแต่ละชื่อ
+export type Scores = Record<string, number>;
+
 export type GamePhase = 
   | 'start' 
   | 'player-setup'

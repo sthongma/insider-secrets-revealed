@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 // เกมที่เล่นค้างอยู่เก็บไว้ในเครื่อง เผื่อหน้าเว็บรีเฟรชหรือถูกปิดกลางเกม
 const KEY = 'insider-game';
-const PLAYER_KEYS = ['playerNames', 'playerCount'];
+const PLAYER_KEYS = ['playerNames', 'playerCount', 'totalRounds', 'roundsDone', 'scores'];
 const EXPIRES_MS = 3 * 60 * 60 * 1000;
 
 type Saved = Record<string, unknown>;
@@ -18,7 +18,7 @@ const load = (): Saved => {
   try {
     const { savedAt, ...saved } = JSON.parse(localStorage.getItem(KEY) ?? '{}');
     if (Date.now() - savedAt < EXPIRES_MS) return saved;
-    // เกมเก่าเกินไป เก็บไว้แค่ชื่อผู้เล่น
+    // เกมเก่าเกินไป เก็บไว้แค่ชื่อผู้เล่นกับคะแนน
     return keepPlayers(saved);
   } catch {
     return {};

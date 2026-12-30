@@ -4,18 +4,21 @@ import PlayerSetup from '@/components/PlayerSetup';
 import RoleReveal from '@/components/RoleReveal';
 import GameTimer from '@/components/GameTimer';
 import GameResult from '@/components/GameResult';
-import { GameState, GamePhase } from '@/types';
+import { GameState, GamePhase, Scores } from '@/types';
 import { markWordUsed } from '@/data/words';
 import { clearRound, useSavedState } from '@/utils/savedGame';
 import { Button } from '@/components/ui/button';
 import ConfirmDialog from '@/components/ConfirmDialog';
-import { initializeGame, MAX_PLAYERS } from '@/utils/gameLogic';
+import { addScores, DEFAULT_ROUNDS, initializeGame, MAX_PLAYERS } from '@/utils/gameLogic';
 
 const Index = () => {
   const [gameState, setGameState] = useSavedState<GameState>('gameState', () => initializeGame());
   const [gamePhase, setGamePhase] = useSavedState<GamePhase>('gamePhase', () => 'start');
   const [playerCount, setPlayerCount] = useSavedState<number>('playerCount', () => 4);
   const [playerNames, setPlayerNames] = useSavedState<string[]>('playerNames', () => Array(MAX_PLAYERS).fill(''));
+  const [scores, setScores] = useSavedState<Scores>('scores', () => ({}));
+  const [totalRounds, setTotalRounds] = useSavedState<number>('totalRounds', () => DEFAULT_ROUNDS);
+  const [roundsDone, setRoundsDone] = useSavedState<number>('roundsDone', () => 0);
   const [leaving, setLeaving] = useState<boolean>(false);
   const inRound = gamePhase === 'role-reveal' || gamePhase === 'game-play';
 
@@ -48,7 +51,18 @@ const Index = () => {
     setGamePhase('result');
   };
 
-  const handlePlayAgain = () => {
+  const handleNewMatch = () => {
+    setScores({});
+    setRoundsDone(0);
+  };
+
+  const handlePlayAgain = (round: Scores) => {
+    if (roundsDone + 1 >= totalRounds) {
+      handleNewMatch();
+    } else {
+      setScores(addScores(scores, round));
+      setRoundsDone(roundsDone + 1);
+    }
     setGamePhase('player-setup');
   };
 
@@ -71,6 +85,11 @@ const Index = () => {
           <PlayerSetup
             playerCount={playerCount}
             playerNames={playerNames}
+            scores={scores}
+            totalRounds={totalRounds}
+            roundsDone={roundsDone}
+            onTotalRoundsChange={setTotalRounds}
+            onNewMatch={handleNewMatch}
             onPlayerCountChange={setPlayerCount}
             onPlayerNamesChange={setPlayerNames}
             onStartGame={handlePlayerSetup}
@@ -99,7 +118,15 @@ const Index = () => {
         );
       
       case 'result':
-        return <GameResult gameState={gameState} onPlayAgain={handlePlayAgain} />;
+        return (
+          <GameResult
+            gameState={gameState}
+            scores={scores}
+            roundNo={roundsDone + 1}
+            totalRounds={totalRounds}
+            onPlayAgain={handlePlayAgain}
+          />
+        );
       
       default:
         return <GameStart onStartGame={handleStartGame} />;
@@ -109,7 +136,8 @@ const Index = () => {
   return (
     <div className="font-prompt min-h-screen bg-game-neutral flex flex-col">
       {inRound && (
-        <div className="flex justify-end px-4 pt-2">
+        <div className="flex items-center justify-between px-4 pt-2">
+          <span className="text-sm text-gray-500">ตาที่ {roundsDone + 1} จาก {totalRounds}</span>
           <Button variant="ghost" size="sm" className="text-gray-500" onClick={() => setLeaving(true)}>
             ออกจากเกมนี้
           </Button>

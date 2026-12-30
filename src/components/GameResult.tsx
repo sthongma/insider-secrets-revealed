@@ -2,16 +2,20 @@ import React, { useCallback } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import SuspectCard from "@/components/SuspectCard";
-import { GameState } from "@/types";
+import { GameState, Scores } from "@/types";
+import { addScores, roundScores } from "@/utils/gameLogic";
 import { useTapGuard } from "@/hooks/use-tap-guard";
 import { useSavedState } from "@/utils/savedGame";
 
 interface GameResultProps {
   gameState: GameState;
-  onPlayAgain: () => void;
+  scores: Scores;
+  roundNo: number;
+  totalRounds: number;
+  onPlayAgain: (round: Scores) => void;
 }
 
-const GameResult: React.FC<GameResultProps> = ({ gameState, onPlayAgain }) => {
+const GameResult: React.FC<GameResultProps> = ({ gameState, scores, roundNo, totalRounds, onPlayAgain }) => {
   const { players, secretWord, category, wordGuessed } = gameState;
   const [openedIds, setOpenedIds] = useSavedState<number[]>('openedIds', () => []);
   // คนที่วงชี้ ใช้ตัดสินแพ้ชนะ เปิดการ์ดคนอื่นก่อนได้
@@ -28,10 +32,18 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, onPlayAgain }) => {
   const [title, line1, line2] =
     !wordGuessed ? ['แพ้ทั้งวง!', 'หมดเวลาก่อนทายคำลับถูก', 'แตะการ์ดเพื่อดูบทบาท'] :
     !decided ? ['ใครคือคนใน?', 'นับสามแล้วชี้ ปักหมุดคนที่โดนชี้มากสุด', 'แล้วแตะเปิดการ์ดใครก่อนก็ได้'] :
-    pinnedId === null ? [`คนในคือ ${insider.name}`, 'เปิดเจอคนในแล้ว', 'แตะการ์ดที่เหลือเพื่อดูต่อได้'] :
+    pinnedId === null ? [`คนในคือ ${insider.name}`, 'ไม่ได้ปักหมุด รอบนี้ไม่มีคะแนน', 'แตะการ์ดที่เหลือเพื่อดูต่อได้'] :
     pinnedId === insider.id ? ['ชาวเมืองชนะ!', 'ปักหมุดถูกคน', 'แตะการ์ดที่เหลือเพื่อดูต่อได้'] :
     ['คนในชนะ!', 'ปักหมุดผิดคน', 'แตะการ์ดที่เหลือเพื่อดูต่อได้'];
-  const citizensLost = !wordGuessed || (decided && pinnedId !== null && pinnedId !== insider.id);
+  const winner = !wordGuessed || !decided || pinnedId === null ? null : pinnedId === insider.id ? 'citizens' : 'insider';
+  const citizensLost = !wordGuessed || winner === 'insider';
+
+  const round = roundScores(players, winner);
+  const total = addScores(scores, round);
+  const ranking = [...players].sort((a, b) => total[b.name] - total[a.name]);
+  const topScore = total[ranking[0].name];
+  const champions = ranking.filter(({ name }) => topScore > 0 && total[name] === topScore).map(({ name }) => name);
+  const lastRound = roundNo >= totalRounds;
 
   const handlePin = (id: number) => setPinnedId(pinnedId === id ? null : id);
   const handleOpened = useCallback((id: number) => setOpenedIds(ids => [...ids, id]), [setOpenedIds]);
@@ -40,6 +52,7 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, onPlayAgain }) => {
     <div className="game-container">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
+          <p className="text-sm text-gray-500">ตาที่ {roundNo} จาก {totalRounds}</p>
           <CardTitle className={`text-2xl font-bold [overflow-wrap:anywhere] ${citizensLost ? 'text-game-accent' : 'text-game-primary'}`}>
             {title}
           </CardTitle>
@@ -69,14 +82,42 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, onPlayAgain }) => {
             <p>ผู้คุมเกม: <span className="font-bold text-base [overflow-wrap:anywhere]">{master.name}</span></p>
           </div>
 
+          {/* คะแนนบอกได้ว่าใครเป็นคนใน จึงรอให้การ์ดคนในเปิดก่อน */}
+          {insiderShown && (
+            <div className="w-full">
+              {lastRound && (
+                <div className="champion bg-game-primary text-white rounded-lg p-4 mb-3 text-center">
+                  <p className="text-sm">จบครบ {totalRounds} ตา</p>
+                  <p className="text-xl font-bold [overflow-wrap:anywhere]">
+                    {champions.length > 0 ? `🏆 ${champions.join(' · ')}` : 'ไม่มีใครได้คะแนน'}
+                  </p>
+                </div>
+              )}
+              <h4 className="font-medium text-center mb-1">คะแนนรวม</h4>
+              <ul className="divide-y">
+                {ranking.map(({ id, name }) => (
+                  <li key={id} className="score-row flex items-center gap-3 py-1.5">
+                    <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">{name}</span>
+                    <span className="text-sm text-gray-500">{round[name] > 0 && `+${round[name]}`}</span>
+                    <span className="w-8 text-right text-lg font-bold text-game-primary">{total[name]}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <Button
             variant={insiderShown ? "default" : "outline"}
             size="lg"
             className="w-full"
-            onClick={() => canTap() && onPlayAgain()}
+            disabled={lastRound && !insiderShown}
+            onClick={() => canTap() && onPlayAgain(round)}
           >
-            เล่นอีกครั้ง
+            {lastRound ? 'เริ่มชุดใหม่' : 'เล่นตาต่อไป'}
           </Button>
+          {lastRound && !insiderShown && (
+            <p className="text-center text-sm text-gray-500">เปิดการ์ดคนในก่อน จึงจะประกาศผู้ชนะรวม</p>
+          )}
         </CardContent>
       </Card>
     </div>

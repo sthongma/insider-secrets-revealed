@@ -12,12 +12,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { MAX_PLAYERS, playerLabel } from "@/utils/gameLogic";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import { Scores } from "@/types";
+import { MAX_PLAYERS, MAX_ROUNDS, playerLabel, uniqueNames } from "@/utils/gameLogic";
 import { useTapGuard } from "@/hooks/use-tap-guard";
 
 interface PlayerSetupProps {
   playerCount: number;
   playerNames: string[];
+  scores: Scores;
+  totalRounds: number;
+  roundsDone: number;
+  onTotalRoundsChange: (rounds: number) => void;
+  onNewMatch: () => void;
   onPlayerCountChange: (count: number) => void;
   onPlayerNamesChange: (names: string[]) => void;
   onStartGame: (playerCount: number, playerNames: string[], masterIndex?: number) => void;
@@ -27,13 +34,21 @@ interface PlayerSetupProps {
 const PlayerSetup: React.FC<PlayerSetupProps> = ({
   playerCount,
   playerNames,
+  scores,
+  totalRounds,
+  roundsDone,
+  onTotalRoundsChange,
+  onNewMatch,
   onPlayerCountChange,
   onPlayerNamesChange,
   onStartGame,
   onBack
 }) => {
   const [selectedMaster, setSelectedMaster] = useState<string>("-1");
+  const [clearing, setClearing] = useState<boolean>(false);
   const canTap = useTapGuard("setup");
+  const midMatch = roundsDone > 0;
+  const names = uniqueNames(playerCount, playerNames);
 
   const handlePlayerCountChange = (value: number[]) => {
     onPlayerCountChange(value[0]);
@@ -75,9 +90,32 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
               className="my-4"
             />
           </div>
+
+          {midMatch ? (
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-medium">ตาที่ {roundsDone + 1} จาก {totalRounds}</h3>
+              <Button variant="outline" size="sm" onClick={() => setClearing(true)}>
+                เริ่มนับใหม่
+              </Button>
+            </div>
+          ) : (
+            <div>
+              <h3 className="text-lg font-medium mb-2">จำนวนตา: {totalRounds}</h3>
+              <Slider
+                value={[totalRounds]}
+                min={1}
+                max={MAX_ROUNDS}
+                step={1}
+                onValueChange={(value) => onTotalRoundsChange(value[0])}
+                className="my-4"
+              />
+            </div>
+          )}
           
           <Separator className="my-2" />
           
+          {midMatch && <p className="text-right text-sm font-medium -mb-3">คะแนน</p>}
+
           <div className="space-y-3 mt-2">
             {Array.from({ length: playerCount }).map((_, index) => (
               <div key={index} className="flex items-center gap-2">
@@ -88,6 +126,9 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
                   onChange={(e) => handleNameChange(index, e.target.value)}
                   className="flex-1"
                 />
+                {midMatch && (
+                  <span className="player-score w-8 text-right text-lg font-bold text-game-primary">{scores[names[index]] ?? 0}</span>
+                )}
               </div>
             ))}
           </div>
@@ -125,6 +166,20 @@ const PlayerSetup: React.FC<PlayerSetupProps> = ({
           </div>
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={clearing}
+        title="เริ่มนับคะแนนใหม่ไหม"
+        description="คะแนนทุกคนเป็น 0 และกลับไปตาที่ 1"
+        cancelLabel="เล่นต่อ"
+        confirmLabel="เริ่มใหม่"
+        risky
+        onCancel={() => setClearing(false)}
+        onConfirm={() => {
+          setClearing(false);
+          onNewMatch();
+        }}
+      />
     </div>
   );
 };
