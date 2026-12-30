@@ -198,7 +198,6 @@ const GameResult: React.FC<GameResultProps> = ({ gameState, scores, roundNo, tot
               className="hold"
               data-pinned={id === pinnedId || undefined}
               data-centre={id === centreId || undefined}
-              data-dim={(decided && !opened) || undefined}
               style={{
                 width: layout.cardWidth,
                 marginLeft: -layout.cardWidth / 2,

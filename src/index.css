@@ -127,7 +127,27 @@
   .foot {
     @apply sticky bottom-0 z-[45] -mx-4 -mb-4 mt-auto px-5 pb-3 pt-4;
     width: calc(100% + 2rem);
+  }
+
+  .foot::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     background: linear-gradient(#130c4200, #130c42 26%);
+  }
+
+  /* จอคอมกว้างกว่าเกม ขอบข้างของแถบจึงค่อย ๆ จาง ไม่เป็นกล่อง */
+  @screen sm {
+    .foot::before {
+      inset: 0 -4rem;
+      -webkit-mask-image: linear-gradient(90deg, #0000, #000 5rem, #000 calc(100% - 5rem), #0000);
+      mask-image: linear-gradient(90deg, #0000, #000 5rem, #000 calc(100% - 5rem), #0000);
+    }
+
+    .stage {
+      overflow-x: visible;
+    }
   }
 
 
@@ -347,11 +367,6 @@
     top: 0;
     transform-origin: 50% 100%;
     transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .hold[data-dim] .hero-card {
-    opacity: 0.55;
-    transition: opacity 0.3s;
   }
 
   .name-tag {
